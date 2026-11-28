@@ -12,6 +12,10 @@ Code for characters contains all the code of previous sheets (some more up to da
 Empty sheets contains the pdf versions of them.
 
 
-The rendering and printing only works if the html file is at the same place as the index.html file. So copy paste it there
-The folder are just for storage.
+Sheets can be opened from any folder inside the repository. The small script at the top of each sheet's <head>
+searches upwards from the sheet's folder for README.md (so this file must stay in the root), with no limit on how deep the sheet is,
+and sets the <base> tag to that folder, so scripts/, stylesheets/ and elements/ are always loaded from the repository root.
+styles.js only contains the list of stylesheets (A4.css and everything in stylesheets/); to change which stylesheets are loaded, only edit styles.js.
+When creating a new sheet, start from index.html (or any existing sheet) so the script is included, and keep it above the styles.js script.
+The browser console shows a "Failed to load resource" error for every folder level the search passed; these are harmless.
 For printing in edge: enable background graphics and first print to pdf and then print the pdf using your printer.

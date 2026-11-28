@@ -1,4 +1,7 @@
-document.getElementsByTagName("head")[0].innerHTML += `
+document.head.insertAdjacentHTML("beforeend", `
+<!-- Page size and print layout -->
+<link rel="stylesheet" href="A4.css"/>
+
 <!-- General styles -->
 <link rel="stylesheet" href="stylesheets/colors.css"/>
 <link rel="stylesheet" href="stylesheets/fonts.css"/>
@@ -29,5 +32,4 @@ document.getElementsByTagName("head")[0].innerHTML += `
 <link rel="stylesheet" href="stylesheets/ability_trackers.css"/>
 <link rel="stylesheet" href="stylesheets/profiency_checkbox.css"/>
 <link rel="stylesheet" href="stylesheets/companion.css"/>
-`;
-
+`);

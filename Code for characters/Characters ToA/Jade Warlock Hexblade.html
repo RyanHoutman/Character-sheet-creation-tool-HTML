@@ -3,12 +3,24 @@
 
 <head>
   <meta charset="UTF-8">
+  <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
+  <base href="about:blank">
+  <script>
+    window.onerror = () => true; // hide the syntax error from loading README.md as a script
+    let sheetRoot = new URL("./", location.href).href;
+    function tryRoot() {
+      document.write(`<script src="${sheetRoot}README.md" onload="document.querySelector('base').href = sheetRoot; window.onerror = null" onerror="nextRoot()"><\/script>`);
+    }
+    function nextRoot() {
+      const parent = new URL("../", sheetRoot).href;
+      if (parent === sheetRoot) window.onerror = null; // reached the top of the drive without finding README.md
+      else { sheetRoot = parent; tryRoot(); }
+    }
+    tryRoot();
+  </script>  <script src="scripts/styles.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Jade Warlock Hexblade</title>
-  <link rel="stylesheet" href="./A4.css">
-
-  <script src="scripts/styles.js"></script> 
 </head>
 
 <body style="--bleeding: 0cm;--margin: 0cm;">
