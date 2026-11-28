@@ -39,6 +39,8 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.
 - Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
+- Feature boxes have **Position**, **Title**, and **Level** options. Position can be **Top**, **Middle**, **Bottom**, or **Standalone**;
+  **Automatic** keeps the existing border adjustments. Explicit positions survive moving and duplicating. Clear Title or Level to remove it.
 
 ### Layout: containers, columns and fractions
 

@@ -260,8 +260,10 @@
     let run = [];
     const apply = () => {
       run.forEach((block, i) => {
+        const explicit = block.getAttribute("data-feature-position");
         block.classList.remove(...stacked);
-        block.classList.add(run.length === 1 ? stacked[3] : i === 0 ? stacked[0] : i === run.length - 1 ? stacked[2] : stacked[1]);
+        block.classList.add(stacked.includes(explicit) ? explicit :
+          run.length === 1 ? stacked[3] : i === 0 ? stacked[0] : i === run.length - 1 ? stacked[2] : stacked[1]);
       });
       run = [];
     };
@@ -318,7 +320,32 @@
   function showLayout() {
     layoutPanel.replaceChildren();
     if (!editing || !selected) return;
-    if (selected.matches(".shadowbox,shadow-box")) {
+    const feature = stacked.some(cls => selected.classList.contains(cls));
+    const shadowbox = selected.matches(".shadowbox,shadow-box");
+    if (feature) {
+      const box = selected;
+      const label = document.createElement("label");
+      label.append("Position");
+      const position = document.createElement("select");
+      position.setAttribute("aria-label", "Position");
+      position.replaceChildren(...[["", "Automatic"], ...stacked.map((cls, index) =>
+        [cls, ["Top", "Middle", "Bottom", "Standalone"][index]])].map(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        return option;
+      }));
+      position.value = box.getAttribute("data-feature-position") || "";
+      position.addEventListener("change", () => guarded(() => change(() => {
+        if (position.value && !stacked.includes(position.value)) throw new Error("Choose a valid feature box position.");
+        if (position.value) box.setAttribute("data-feature-position", position.value);
+        else box.removeAttribute("data-feature-position");
+        reconcile(box.parentElement);
+      })));
+      label.appendChild(position);
+      layoutPanel.appendChild(label);
+    }
+    if (shadowbox || feature) {
       const box = selected;
       const title = box.querySelector(":scope > .boxLabelInside, :scope > boxlabel-inside");
       const field = input("Title", title?.textContent.trim() || "", layoutPanel);
@@ -332,6 +359,11 @@
         const label = title || document.createElement(box.matches("shadow-box") ? "boxlabel-inside" : "div");
         if (!title) {
           if (!box.matches("shadow-box")) label.className = "boxLabelInside";
+          if (feature) {
+            const bold = document.createElement("b");
+            bold.appendChild(document.createTextNode(""));
+            label.append(bold, document.createElement("hr"));
+          }
           box.prepend(label);
         }
         const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
@@ -344,7 +376,33 @@
         } else {
           label.prepend(document.createTextNode(value));
         }
-        if (layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
+        if (shadowbox && layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
+      })));
+    }
+    if (feature) {
+      const box = selected;
+      const level = box.querySelector(":scope > .leveltag_text");
+      const field = input("Level", level?.textContent.trim() || "", layoutPanel);
+      field.addEventListener("change", () => guarded(() => change(() => {
+        const value = field.value.trim();
+        const image = box.querySelector(":scope > .leveltag");
+        if (!value) {
+          level?.remove();
+          image?.remove();
+          return;
+        }
+        if (!image) {
+          const tag = document.createElement("img");
+          tag.className = "leveltag";
+          tag.setAttribute("src", "elements/smallbox_4.png");
+          box.appendChild(tag);
+        }
+        const text = level || document.createElement("div");
+        if (!level) {
+          text.className = "leveltag_text";
+          box.appendChild(text);
+        }
+        text.textContent = value;
       })));
     }
     const parent = container(selected);
