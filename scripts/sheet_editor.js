@@ -210,7 +210,7 @@
   function selectionName(block) {
     const templates = window.SheetEditorTemplates;
     const template = templates.find(entry => entry.selector && block.matches(entry.selector)) ||
-      (layout.isContainer(block) && templates.find(entry => entry.layout === layout.mode(block)));
+      (layout.isContainer(block) && templates.find(entry => entry.layout === "grid"));
     if (template) return template.name;
     const type = Array.from(block.classList).find(cls => !cls.startsWith("se-") && cls !== "textbox_paper") ||
       block.tagName.toLowerCase();

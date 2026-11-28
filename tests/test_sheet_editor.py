@@ -457,6 +457,25 @@ class SheetEditorTests(unittest.TestCase):
         feature.dispatch_event("click")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Feature box")
 
+    def test_grid_container_can_become_a_fit_content_column(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.assertEqual(self.button("Column (fits content)").count(), 0)
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Grid container").click()
+        grid = self.page.locator(".se-selected")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.assertEqual(grid.get_attribute("data-layout"), "stack")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Grid container")
+        self.button("Feature box").click()
+        self.button("Text box").click()
+        self.assertEqual(grid.locator(":scope > *").count(), 2)
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        saved = self.page.locator('[data-layout="stack"]').filter(has_text="Feature description")
+        self.assertEqual(saved.locator(":scope > *").count(), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
