@@ -13,7 +13,7 @@
     ".boxLabelOutside", ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom",
     ".textbox_stacked_lone", ".text_lines", ".name", ".level"
   ].join(",");
-  const componentParts = ".spellslot_column, .hpbox, rage-column, .levelup_hp, .text_lines, dt, td, tr, tbody";
+  const componentParts = ".spellslot_column, rage-column, .levelup_hp, .text_lines, dt, td, tr, tbody";
   const blocks = [
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
@@ -163,6 +163,8 @@
     const grid = /grid/.test(display);
     const columns = grid ? tracks(container, "x") : null;
     const rowTracks = grid ? tracks(container, "y") : null;
+    const equal = list => !!list && Math.max(...list.map(t => t.end - t.start)) <=
+      1.1 * Math.min(...list.map(t => t.end - t.start)) + 0.5;
     return children.map(child => {
       const rect = child.getBoundingClientRect();
       const style = getComputedStyle(child);
@@ -181,9 +183,8 @@
         span = { c0, c1, r0, r1 };
       }
       return {
-        element: child, span, tracks: columns?.length || 1,
-        equalTracks: !!columns && Math.max(...columns.map(t => t.end - t.start)) <=
-          1.1 * Math.min(...columns.map(t => t.end - t.start)) + 0.5,
+        element: child, span, tracks: columns?.length || 1, rowCount: rowTracks?.length || 1,
+        equalTracks: equal(columns), equalRows: equal(rowTracks),
         l: (left - box.left) / box.width, r: (right - box.left) / box.width,
         t: (top - box.top) / box.height, b: (bottom - box.top) / box.height,
         top: rect.top, bottom: rect.bottom
@@ -260,6 +261,14 @@
   }
 
   function gridPlan(element, measured) {
+    // A CSS grid with near-equal tracks keeps its own cells, which is simpler to edit than a fine fraction grid.
+    const first = measured[0];
+    if (first?.span && first.equalTracks && first.equalRows && first.tracks <= MAX && first.rowCount <= MAX) {
+      const cells = measured.map(({ span }) => ({ x: span.c0 + 1, w: span.c1 - span.c0 + 1, y: span.r0 + 1, h: span.r1 - span.r0 + 1 }));
+      if (!cells.some((a, i) => cells.some((b, j) => j > i && overlaps(a, b)))) {
+        return { mode: "grid", cols: first.tracks, rows: first.rowCount, places: cells };
+      }
+    }
     const columnEdges = measured.flatMap(item => [item.l, item.r]);
     const cols = divisions(columnEdges, n => measured.every(item => Math.round(item.r * n) > Math.round(item.l * n))) || 1;
     // Plain wrappers (columns) are extended down to the next obstacle, so only their top edge has to be matched.
@@ -331,6 +340,14 @@
     return { root, problems };
   }
 
+  // Convert one block inside an already converted page, e.g. a hand-made grid of boxes.
+  function convertElement(element) {
+    const problems = [];
+    const plan = planTree(element, true, problems);
+    if (plan) applyTree(plan);
+    return problems;
+  }
+
   // Change a container's divisions, keeping every child at the same fraction of the container.
   function rescale(container, cols, rows) {
     const old = size(container);
@@ -385,6 +402,6 @@
 
   window.SheetLayout = {
     isContainer, mode, size, place, items, setPlace, setSize, fits, freeSpot, lines, nearest,
-    candidate, convertPage, overlaps, contentBox, rescale, toGrid, toStack, cellAt
+    candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt
   };
 })();

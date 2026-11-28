@@ -79,7 +79,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Redo").click()
         feature = self.page.locator(".textbox_stacked_lone").filter(has_text="Edited feature")
         feature.click()
-        self.page.locator(".se-handle").drag_to(columns.nth(2), target_position={"x": 100, "y": 200})
+        self.page.locator(".se-handle").drag_to(columns.nth(2), target_position={"x": 100, "y": 800})
         self.assertEqual(columns.nth(2).get_by_text("Edited feature", exact=True).count(), 1)
         self.button("Duplicate").click()
         self.assertEqual(self.page.get_by_text("Edited feature", exact=True).count(), 2)
@@ -406,6 +406,37 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Download HTML").click()
         self.assertIn("unrecognized script", self.page.locator(".se-status").inner_text())
         self.assertTrue(self.page.evaluate("window.customSheetBehavior"))
+
+    def test_hp_grid_converts_to_container_with_selectable_boxes(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8").split("<body", 1)[0]
+        boxes = "".join(f'<div class="simplebox"><div class="boxLabelInside"><b>{label}</b></div></div>'
+                        for label in ("Initiative", "Ability", "Other", "Speed"))
+        grid = ('<div class="shadowbox" style="grid-template-columns: repeat(3, max-content); grid-template-rows: repeat(3, 1fr)">'
+                '<div class="textbox_paper hpbox" style="grid-column: 1/3; grid-row: 1/3;"><div class="simplebox">'
+                '<div class="boxLabelOutside">Maximum hitpoints</div></div></div>'
+                '<div class="shieldbox"><div class="boxLabelInside"><b>AC</b></div></div>' + boxes + "</div>")
+        handle = tempfile.NamedTemporaryFile(suffix=".html", prefix="editor-fixture-", dir=ROOT, delete=False)
+        path = Path(handle.name)
+        handle.close()
+        path.write_text(source + '<body style="--bleeding:0cm;--margin:0cm"><div class="page"><div class="page_cutout" '
+                        'style="width:20.2cm;height:28.9cm;display:grid;grid-template-columns:1fr 1fr"><grid-container>'
+                        + grid + "</grid-container></div></div></body></html>", encoding="utf-8")
+        self.temporary.append(path)
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        self.button("Convert layout").click()
+        place = "(el) => ['--x','--y','--w','--h'].map(k => Number(getComputedStyle(el).getPropertyValue(k)))"
+        shadowbox = self.page.locator(".shadowbox")
+        self.assertEqual(shadowbox.get_attribute("data-layout"), "grid")
+        self.assertEqual(shadowbox.evaluate("el => [SheetLayout.size(el).cols, SheetLayout.size(el).rows]"), [3, 3])
+        self.assertEqual(self.page.locator(".hpbox").evaluate(place), [1, 1, 2, 2])
+        self.assertEqual(self.page.locator(".hpbox [data-layout]").count(), 0)
+        self.page.locator(".shieldbox").click()
+        self.assertEqual(self.page.locator(".se-selected").get_attribute("class").split()[0], "shieldbox")
+        self.assertEqual(self.page.locator(".shieldbox").evaluate(place), [3, 1, 1, 1])
+        self.page.locator(".simplebox").filter(has_text="Speed").click()
+        self.assertEqual(self.page.locator(".se-selected").inner_text().lower(), "speed")
 
 
 if __name__ == "__main__":
