@@ -115,7 +115,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator(".se-item").filter(has_text="Backpack").locator("input").uncheck()
         self.assertEqual(gear.locator("text-underscore", has_text="Backpack").count(), 0)
         self.assertEqual(self.page.get_by_label("Search section items", exact=True).input_value(), "Backpack")
-        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Inventory: Gear")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Inventory")
         self.button("Add custom item").click()
         self.page.get_by_label("ITEM", exact=True).fill("Test crystal")
         self.page.get_by_label("COST", exact=True).fill("3 gp")
@@ -339,7 +339,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(added.evaluate(place), [3, 8, 1, 2])
         # The page itself is a selectable container whose divisions can change.
         self.button("Select parent").click()
-        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Page 1")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), self.button("Grid (2 ? 4 cells)").inner_text())
         columns = self.page.get_by_label("Columns", exact=True)
         columns.fill("6")
         columns.dispatch_event("change")
@@ -437,6 +437,22 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.page.locator(".shieldbox").evaluate(place), [3, 1, 1, 1])
         self.page.locator(".simplebox").filter(has_text="Speed").click()
         self.assertEqual(self.page.locator(".se-selected").inner_text().lower(), "speed")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "simplebox (not in Add list)")
+
+    def test_selection_name_matches_palette_instead_of_content(self):
+        self.open(Path("index.html"))
+        self.edit()
+        for entry in self.page.evaluate("() => SheetEditorTemplates.map(entry => entry.name)"):
+            self.page.locator(".page_cutout").first.dispatch_event("click")
+            self.button(entry).click()
+            self.assertEqual(self.page.locator(".se-selection").inner_text(), entry)
+            self.button("Remove").click()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Feature box").click()
+        feature = self.page.locator(".se-selected")
+        feature.evaluate("el => el.querySelector('.boxLabelInside').textContent = 'A different label'")
+        feature.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Feature box")
 
 
 if __name__ == "__main__":

@@ -207,6 +207,16 @@
     return isRoot(zone) ? `Page ${pageNumber}` : `Page ${pageNumber}: ${name(zone)} (${zones.indexOf(zone) + 1})`;
   }
 
+  function selectionName(block) {
+    const templates = window.SheetEditorTemplates;
+    const template = templates.find(entry => entry.selector && block.matches(entry.selector)) ||
+      (layout.isContainer(block) && templates.find(entry => entry.layout === layout.mode(block)));
+    if (template) return template.name;
+    const type = Array.from(block.classList).find(cls => !cls.startsWith("se-") && cls !== "textbox_paper") ||
+      block.tagName.toLowerCase();
+    return `${type.replaceAll("_", " ").replaceAll("-", " ")} (not in Add list)`;
+  }
+
   function refresh() {
     document.querySelectorAll(".se-empty").forEach(node => node.classList.remove("se-empty"));
     zones = Array.from(document.querySelectorAll(".page [data-layout]"));
@@ -249,7 +259,7 @@
     selected?.classList.remove("se-selected");
     selected = block;
     if (selected && editing) selected.classList.add("se-selected");
-    ui.querySelector(".se-selection").textContent = selected ? name(selected) : "Click a block or container to select it.";
+    ui.querySelector(".se-selection").textContent = selected ? selectionName(selected) : "Click a block or container to select it.";
     const target = layout.isContainer(selected) ? selected : container(selected);
     if (target && zones.includes(target)) destination.value = zones.indexOf(target);
     controls();

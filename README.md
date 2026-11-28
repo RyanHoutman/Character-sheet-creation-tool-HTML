@@ -28,6 +28,7 @@ The editor is loaded through the shared styles.js script, so existing complete s
 Historical HTML fragments without that loader and a `.page` wrapper are not upgraded automatically.
 
 - Click a box to select it. **Select parent** selects the enclosing container; the page itself is the outermost container.
+  **Selected** shows the matching **Add** entry's name rather than the box's text. Types without a matching entry are marked **not in Add list**.
 - Drag the selected block's blue **Drag block** handle to move it into another container or cell (also across pages).
   A preview shows the target cell, or a blue insertion line in a fit-content column. Alternatively use **Up**/**Down**/**Left**/**Right**,
   or the **Destination container** selector and **Move to destination**.
