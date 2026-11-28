@@ -33,6 +33,9 @@ document.head.insertAdjacentHTML("beforeend", `
 <link rel="stylesheet" href="stylesheets/ability_trackers.css"/>
 <link rel="stylesheet" href="stylesheets/profiency_checkbox.css"/>
 <link rel="stylesheet" href="stylesheets/companion.css"/>
+
+<!-- Fraction based page layout (data-layout containers) -->
+<link rel="stylesheet" href="stylesheets/layout.css"/>
 <link rel="stylesheet" href="stylesheets/sheet_editor.css"/>
 `);
 
@@ -43,7 +46,7 @@ Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).filter(link
 
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    for (const file of ["inventory_sections.js", "inventory_catalog.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
+    for (const file of ["inventory_sections.js", "inventory_catalog.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
       if (file === "inventory_sections.js" && window.SheetInventory) continue;
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");

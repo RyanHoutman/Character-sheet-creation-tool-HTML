@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
   <base href="about:blank">
@@ -18,11 +16,49 @@
     }
     tryRoot();
   </script>  <script src="scripts/styles.js"></script>
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Barbarian</title>
 
-  <script src="scripts/inventory_line.js"></script> 
+   
 </head>
 
 <body style="--bleeding: 0cm;--margin: 0cm;">
@@ -45,67 +81,44 @@
 
   <div class="page">
 
-  	<div class=page_cutout
-			style="
-			width: 20.2cm; 
-			height: 28.9cm;
-			display: grid;
-			grid-template-columns: 1fr 1fr 1fr;
-			grid-template-rows: 23mm repeat(5, max-content);
-			grid-auto-flow: column;
-		">
+  	<div class="page_cutout" style="width: 20.2cm; height: 28.9cm; display: grid; --cols: 3; --rows: 15;" data-layout="grid">
 
 			<!-- This is a box with the size of A4 -->
 
 			<!-- NAMEBOX -->
-			<grid-container style="
-				grid-row: 1;
-				grid-column: 1/3;
-				grid-template-columns: max-content max-content;
-			">
-				<div class=namebanner style="grid-column: 1; grid-row: 1; margin: 0 0.4cm">
-					<div class=name></div>
-					<div class=level></div>
-					<div class=box style="
+			<grid-container style="--x: 1; --y: 1; --w: 2; --h: 1; --cols: 23;" data-layout="stack">
+				<div class="namebanner" style="margin: 0px 0.4cm; --w: 23;">
+					<div class="name"></div>
+					<div class="level"></div>
+					<div class="box" style="
 							grid-template-columns: repeat(3, 1fr);
 							grid-template-rows: repeat(2, 1fr);
 						">
-							<div class=text_lines>Race</div>
-							<div class=text_lines>Height</div>
-							<div class=text_lines>Weight</div>
-							<div class=text_lines>Class</div>
-							<div class=text_lines>Subclass</div>
-							<div class=text_lines>Alignment</div>
+							<div class="text_lines">Race</div>
+							<div class="text_lines">Height</div>
+							<div class="text_lines">Weight</div>
+							<div class="text_lines">Class</div>
+							<div class="text_lines">Subclass</div>
+							<div class="text_lines">Alignment</div>
 					</div>
 				</div>
 			</grid-container>
 
 
 			<!-- Column 1 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 1;
-			">
+			<grid-container style="--x: 1; --y: 2; --w: 1; --h: 14; --cols: 1;" data-layout="stack">
 
 				<!-- SPELL ATTACK BONUS, PACT SLOT LEVEL, INSPIRATION, SPELLSAVE -->
-				<div style="
-					/*grid-column: 1; grid-row: 2;*/
-					display: grid;
-					grid-template-columns: repeat(2, 1fr);
-					grid-template-rows: repeat(2, max-content);
-					align-content: start;
-					grid-column-gap: 1mm;
-					grid-row-gap: 0.5mm;
-					">
+				<div style="display: grid; align-content: start; gap: 0.5mm 1mm; --cols: 2;" data-layout="stack">
 
-					<div class=skill_banner>
-						<div class=banner><p>Proficiency bonus</p></div>
-						<img class=tag1 src="elements/smallbox_1.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Proficiency bonus</p></div>
+						<img class="tag1" src="elements/smallbox_1.png">
 					</div>
 
-					<div class=skill_banner>
-						<div class=banner><p>Inspiration</p></div>
-						<img class=tag2 src="elements/smallbox_2.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Inspiration</p></div>
+						<img class="tag2" src="elements/smallbox_2.png">
 					</div>
 
 					<!-- <div class=skill_banner>
@@ -120,9 +133,9 @@
 				</div>
 
 				<!-- STATS AND SKILLS -->
-				<div class=shadowbox>
+				<div class="shadowbox" data-layout="stack" style="--cols: 1;">
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Strength</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Strength Saving Throw</dt>
@@ -130,7 +143,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Dexterity</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Dexterity Saving Throw</dt>
@@ -140,14 +153,14 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Constitution</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Constitution Saving Throw</dt>
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Intelligence</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Intelligence Saving Throw</dt>
@@ -159,7 +172,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Wisdom</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Wisdom Saving Throw</dt>
@@ -171,7 +184,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Charisma</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Charisma Saving Throw</dt>
@@ -184,37 +197,34 @@
 				</div>
 
 				<!-- RACE AND BACKGROUND -->
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Race and Background</div>
+					<div class="boxLabelInside">Race and Background</div>
 
-					<div class=textbox_stacked_top>
-						<div class=boxLabelInside>Languages<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_top">
+						<div class="boxLabelInside">Languages<hr></div>
+						<div class="text">
 
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Tools<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Tools<hr></div>
+						<div class="text">
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Weapons and Armour<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Weapons and Armour<hr></div>
+						<div class="text">
 							
 
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Racial Features<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Racial Features<hr></div>
+						<div class="text">
 							
 							
 
@@ -230,9 +240,9 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>Starter feat<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">Starter feat<hr></div>
+						<div class="text">
 							
 
 
@@ -243,10 +253,7 @@
 
 
 			<!-- Column 2 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 2;
-			">
+			<grid-container style="--x: 2; --y: 2; --w: 1; --h: 14; --cols: 1;" data-layout="stack">
 
 				<!-- SPELLSLOTS ->
 				<div class=textbox_big
@@ -313,135 +320,127 @@
 				</div><!-- -->
 
 				<!-- AC HITPOINTS INITIATIVE SPEED -->
-				<div class=shadowbox 
-					style="
+				<div class="shadowbox" style="
 						grid-template-columns: repeat(3, max-content);
 						grid-template-rows: repeat(4, 1fr);
 						grid-auto-flow: column;
 					">
 
 					<div class="textbox_paper hpbox" style="grid-column: 1/3; grid-row: 1/3;">
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Maximum hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Current hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Temporary hitpoints</div>
 						</div>
 
-						<div class=levelup_hp style="grid-column: 1/-1; grid-row: 2;">
-							<div class=boxLabelOutside style="grid-column: 1/-1">HP rolled at a level up</div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
+						<div class="levelup_hp" style="grid-column: 1/-1; grid-row: 2;">
+							<div class="boxLabelOutside" style="grid-column: 1/-1">HP rolled at a level up</div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
 						</div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Rage</b></div>
-						<div class=simplebox><div class=boxLabelOutside>Max uses</div></div>
+						<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b></b></div>
 						<!-- <div class=simplebox><div class=boxLabelOutside>Max uses</div></div> -->
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Rage Damage</b></div>
 						<!-- <div class=simplebox><div class=boxLabelOutside>Max uses</div></div> -->
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b></b></div>
 						<!-- <div class=simplebox><div class=boxLabelOutside>Max uses</div></div> -->
 					</div>
 
-					<div class=shieldbox>
+					<div class="shieldbox">
 						<div class="boxLabelInside"><b>AC</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Initiative</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Speed</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b></b></div>
 						<!-- <div class=simplebox><div class=boxLabelOutside>Max uses</div></div> -->
 					</div>
 				</div>
 
 				<!-- ATTACKS -->
-				<div class=textbox_big>
-					<div class=boxLabelInside><b>Attacks</b><hr></div>
-					<div style="
-						display: grid;
-						grid-template-columns: 1fr;
-						grid-row-gap: 0.5mm;
-						">
-						<div class=weapon_line_headers>
-							<div class=shaded_text>Weapon name</div>
-							<div class=shaded_text>Atk bonus</div>
-							<div class=shaded_text>Damage/type</div>
+				<div class="textbox_big" data-layout="stack" style="--cols: 1;">
+					<div class="boxLabelInside"><b>Attacks</b><hr></div>
+					<div style="display: grid; row-gap: 0.5mm; --cols: 1;" data-layout="stack">
+						<div class="weapon_line_headers">
+							<div class="shaded_text">Weapon name</div>
+							<div class="shaded_text">Atk bonus</div>
+							<div class="shaded_text">Damage/type</div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
 					</div>
 				</div><!---->
 
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Weapon Mastery</div>
+					<div class="boxLabelInside">Weapon Mastery</div>
 
-					<div class=textbox_stacked_top>
-						<div class=boxLabelInside>‎<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_top">
+						<div class="boxLabelInside">‎<hr></div>
+						<div class="text">
 
 
 
@@ -449,9 +448,9 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>‎<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">‎<hr></div>
+						<div class="text">
 
 
 
@@ -459,9 +458,9 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>‎<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">‎<hr></div>
+						<div class="text">
 
 
 
@@ -469,9 +468,9 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>‎<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">‎<hr></div>
+						<div class="text">
 							
 
 
@@ -503,14 +502,11 @@
 					</script>
 				</div><!-- -->
 
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Character</div>
+					<div class="boxLabelInside">Character</div>
 
-					<div class=textbox_big><div class=text>
+					<div class="textbox_big"><div class="text">
 						
 
 
@@ -540,20 +536,15 @@
 
 
 			<!-- Column 3 -->
-			<div class=shadowbox 
-				style="
-					grid-row: 1;
-					grid-column: 3;
-					grid-row-gap: 0.5mm;
-				">
+			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 15; --cols: 1;" data-layout="stack">
 
-				<div class=boxLabelInside>Class Features</div>
+				<div class="boxLabelInside">Class Features</div>
 
-				<div class=textbox_stacked_top>
-					<div class=boxLabelInside>Rage<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>1</div>
-					<div class=text>You can enter a rage as a Bonus Action if you aren't wearing Heavy armor. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. While active, your Rage follows the rules below.
+				<div class="textbox_stacked_top">
+					<div class="boxLabelInside">Rage<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">1</div>
+					<div class="text">You can enter a rage as a Bonus Action if you aren't wearing Heavy armor. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. While active, your Rage follows the rules below.
 
 					- You have Resistance to Bludgeoning, Piercing, and Slashing damage.
 					- When you make an attack using Strength and deal damage to the target, you deal extra damage equal to your Rage Damage.
@@ -568,71 +559,47 @@
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Unarmored Defense<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>1</div>
-					<div class=text>While you aren't wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Unarmored Defense<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">1</div>
+					<div class="text">While you aren't wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Weapon Mastery<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>1</div>
-					<div class=text>Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. The number of masteries increases to 3 at level 4 and 4 at level 10.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Weapon Mastery<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">1</div>
+					<div class="text">Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. The number of masteries increases to 3 at level 4 and 4 at level 10.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Danger Sense<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>2</div>
-					<div class=text>You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Danger Sense<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">2</div>
+					<div class="text">You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Reckless Attack<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>2</div>
-					<div class=text>When you make your first attack roll on your turn, you can decide to attack recklessly. Doing so gives you Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Reckless Attack<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">2</div>
+					<div class="text">When you make your first attack roll on your turn, you can decide to attack recklessly. Doing so gives you Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>‎<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text>
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">‎<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text">
 
 
 
 
-
-
-
-
-
-
-
-
-					</div>
-				</div>
-
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Primal Knowledge<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text>While your Rage is active, whenever you make an ability check using one of the following skills, you can make it as a Strength check even if it normally uses a different ability: Acrobatics, Intimidation, Perception, Stealth, or Survival.
-					</div>
-				</div>
-
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>‎<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>4</div>
-					<div class=text>
 
 
 
@@ -644,27 +611,51 @@
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Extra Attack<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>5</div>
-					<div class=text>You can attack twice instead of once whenever you take the Attack action on your turn.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Primal Knowledge<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text">While your Rage is active, whenever you make an ability check using one of the following skills, you can make it as a Strength check even if it normally uses a different ability: Acrobatics, Intimidation, Perception, Stealth, or Survival.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Fast Movement<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>5</div>
-					<div class=text>Your speed increases by 10 feet while you aren't wearing Heavy armor.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">‎<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">4</div>
+					<div class="text">
+
+
+
+
+
+
+
+
 					</div>
 				</div>
 
-				<div class=textbox_stacked_bottom>
-					<div class=boxLabelInside>‎<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>6</div>
-					<div class=text>
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Extra Attack<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">5</div>
+					<div class="text">You can attack twice instead of once whenever you take the Attack action on your turn.
+					</div>
+				</div>
+
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Fast Movement<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">5</div>
+					<div class="text">Your speed increases by 10 feet while you aren't wearing Heavy armor.
+					</div>
+				</div>
+
+				<div class="textbox_stacked_bottom">
+					<div class="boxLabelInside">‎<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">6</div>
+					<div class="text">
 
 
 
@@ -685,6 +676,7 @@
 			<!-- end of the box of A4 -->
 		</div>
 	</div>
-</body>
 
-</html>
+
+
+<script src="scripts/inventory_sections.js"></script></body></html>

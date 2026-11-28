@@ -45,9 +45,11 @@ body {
     z-index: 9999;
   }
 
+  /* Inset outline instead of a border, so the on-screen guide takes no space and the layout matches print. */
   .page_cutout {
       margin: 3mm;
-      border-style: dashed;
+      outline: 3px dashed;
+      outline-offset: -3px;
   }
 }
 

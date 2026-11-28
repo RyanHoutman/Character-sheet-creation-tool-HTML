@@ -50,6 +50,44 @@
 
 
 
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 <!-- Page size and print layout -->
 
@@ -95,24 +133,13 @@
 
   <div class="page">
 
-  	<div class="page_cutout" style="
-			width: 20.2cm; 
-			height: 28.9cm;
-			display: grid;
-			grid-template-columns: 1fr 1fr 1fr;
-			grid-template-rows: 23mm repeat(5, max-content);
-			grid-auto-flow: column;
-		">
+  	<div class="page_cutout" style="width: 20.2cm; height: 28.9cm; display: grid; --cols: 3; --rows: 12;" data-layout="grid">
 
 			<!-- This is a box with the size of A4 -->
 
 			<!-- NAMEBOX -->
-			<grid-container style="
-				grid-row: 1;
-				grid-column: 1/3;
-				grid-template-columns: max-content max-content;
-			">
-				<div class="namebanner" style="grid-column: 1; grid-row: 1; margin: 0 0.4cm">
+			<grid-container style="--x: 1; --y: 1; --w: 2; --h: 1; --cols: 23;" data-layout="stack">
+				<div class="namebanner" style="margin: 0px 0.4cm; --w: 23;">
 					<div class="name"></div>
 					<div class="level"></div>
 					<div class="box" style="
@@ -131,21 +158,10 @@
 
 
 			<!-- Column 1 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 1;
-			" data-sheet-zone="block">
+			<grid-container style="--x: 1; --y: 2; --w: 1; --h: 11; --cols: 1;" data-layout="stack">
 
 				<!-- SPELL ATTACK BONUS, PACT SLOT LEVEL, INSPIRATION, SPELLSAVE -->
-				<div style="
-					/*grid-column: 1; grid-row: 2;*/
-					display: grid;
-					grid-template-columns: repeat(2, 1fr);
-					grid-template-rows: repeat(2, max-content);
-					align-content: start;
-					grid-column-gap: 1mm;
-					grid-row-gap: 0.5mm;
-					">
+				<div style="display: grid; align-content: start; gap: 0.5mm 1mm; --cols: 2;" data-layout="stack">
 
 					<div class="skill_banner">
 						<div class="banner"><p>Proficiency bonus</p></div>
@@ -170,7 +186,7 @@
 				</div>
 
 				<!-- STATS AND SKILLS -->
-				<div class="shadowbox">
+				<div class="shadowbox" data-layout="stack" style="--cols: 1;">
 
 					<div class="statbox">
 						<div class="boxLabelInside"><b>Strength</b></div>
@@ -234,9 +250,7 @@
 				</div>
 
 				<!-- RACE AND BACKGROUND -->
-				<div class="shadowbox" style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
 					<div class="boxLabelInside">Race and Background</div>
 
@@ -271,12 +285,7 @@
 
 
 			<!-- Column 2 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 2;
-
-				grid-row-gap: 1mm;
-			" data-sheet-zone="block">
+			<grid-container style="row-gap: 1mm; --x: 2; --y: 2; --w: 1; --h: 11; --cols: 1;" data-layout="stack">
 
 				<!-- SPELLSLOTS -->
 				<div class="textbox_big" style="
@@ -409,13 +418,9 @@
 					<div class="simplebox">
 						<div class="boxLabelInside"><b>Speed</b></div>
 					</div>
-				</div><div class="textbox_big">
+				</div><div class="textbox_big" data-layout="stack" style="--cols: 1;">
 					<div class="boxLabelInside"><b>Attacks</b><hr></div>
-					<div style="
-						display: grid;
-						grid-template-columns: 1fr;
-						grid-row-gap: 0.5mm;
-						">
+					<div style="display: grid; row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 						<div class="weapon_line_headers">
 							<div class="shaded_text">Weapon name</div>
 							<div class="shaded_text">Atk bonus</div>
@@ -450,9 +455,7 @@
 				</div><!---->
 
 				<!-- SPELLS -->
-				<div class="textbox_big" id="spellbox1" style="
-						grid-template-columns: repeat(2, 1fr);
-						">
+				<div class="textbox_big" id="spellbox1" style="--cols: 2;" data-layout="stack">
 					<div class="boxLabelInside"><b>Prepared Spells</b><hr></div>
 
 					<template id="spell_line_template">
@@ -674,11 +677,7 @@
 
 
 			<!-- Column 3 -->
-			<div class="shadowbox" style="
-					grid-row: 1;
-					grid-column: 3;
-					grid-row-gap: 0.5mm;
-				" data-sheet-zone="block">
+			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 3; --cols: 1;" data-layout="stack">
 
 				<div class="boxLabelInside">Class Features</div>
 
@@ -707,7 +706,7 @@
 					<div class="text">
 					</div>
 				</div>
-			<div class="textbox_big" data-sheet-zone="weapon"><div class="boxLabelInside"><b>Attacks</b><hr></div><div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div><div class="weapon_line"><div class="text_notchedbox"><br></div><div class="text_notchedbox"><br></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div></div></div>
+			<div class="textbox_big" data-layout="stack" style="--cols: 1;"><div class="boxLabelInside"><b>Attacks</b><hr></div><div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div><div class="weapon_line"><div class="text_notchedbox"><br></div><div class="text_notchedbox"><br></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div></div></div>
 
 
 			
@@ -721,6 +720,7 @@
 
 
 	 
+
 
 
 

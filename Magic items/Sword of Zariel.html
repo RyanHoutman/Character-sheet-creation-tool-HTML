@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
   <base href="about:blank">
@@ -18,6 +16,44 @@
     }
     tryRoot();
   </script>  <script src="scripts/styles.js"></script>
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Magic items</title>
@@ -27,17 +63,10 @@
 
   <div class="page">
 
-  	<div class=page_cutout
-			style="
-			width: 20.2cm; 
-			height: 28.9cm;
-			display: grid;
-			grid-template-columns: 1fr;
-			grid-auto-flow: column;
-		">
+  	<div class="page_cutout" style="width: 20.2cm; height: 28.9cm; display: grid; --cols: 1; --rows: 1;" data-layout="grid">
 			<!-- This is a box with the size of A4 -->
 
-			<column-container>
+			<column-container style="--x: 1; --y: 1; --w: 1; --h: 1; --cols: 1;" data-layout="stack">
 				<textbox-paper>
 					<magicitem-title>Sword of Zariel</magicitem-title>
 					<magicitem-abstract>Weapon (Longsword), Artifact (Requires Attunement By a Creature the Sword Deems Worthy)</magicitem-abstract>
@@ -72,7 +101,8 @@
 
 
 
-	<script src="scripts/inventory_sections.js"></script> 
-</body>
+	 
 
-</html>
+
+
+<script src="scripts/inventory_sections.js"></script></body></html>

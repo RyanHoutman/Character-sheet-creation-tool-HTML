@@ -49,6 +49,10 @@ class SheetEditorTests(unittest.TestCase):
     def edit(self):
         self.button("Edit sheet").click()
 
+    def settle(self):
+        # Overlay positions follow scroll events, which fire on the next frame.
+        self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+
     def download(self):
         with self.page.expect_download() as result:
             self.button("Download HTML").click()
@@ -162,27 +166,22 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(result["parsed"]["rows"][0], {"ITEM": "Crystal", "COST": "", "WEIGHT": "", "SOURCE": ""})
         self.assertTrue(result["rejected"])
 
-    def test_print_matches_baseline_and_nested_legacy_sheet_roundtrip(self):
-        original_styles = subprocess.check_output(
-            ["git", "show", "HEAD:scripts/styles.js"], cwd=ROOT, text=True
-        )
-        baseline = self.context.new_page()
-        baseline.route("**/scripts/styles.js", lambda route: route.fulfill(body=original_styles, content_type="text/javascript"))
+    def test_print_hides_editor_and_converted_sheet_roundtrip(self):
         relative = Path("Code for characters") / "Characters Ryan" / "Tufty.html"
-        baseline.goto((ROOT / relative).as_uri())
-        baseline.emulate_media(media="print")
-        metrics = "() => [...document.querySelectorAll('.page,.spell_line,.statbox')].map(el => { const r=el.getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })"
-        expected = baseline.evaluate(metrics)
         self.open(relative)
+        self.assertEqual(self.page.locator(".page_cutout:not([data-layout])").count(), 0)
+        self.page.emulate_media(media="print")
+        metrics = "() => [...document.querySelectorAll('.page,.spell_line,.statbox')].map(el => { const r=el.getBoundingClientRect(); return [r.x+scrollX,r.y+scrollY,r.width,r.height]; })"
+        expected = self.page.evaluate(metrics)
+        self.page.emulate_media(media="screen")
         self.edit()
+        self.page.locator(".textbox_stacked_lone").first.click()
         self.page.emulate_media(media="print")
         self.assertEqual(self.page.evaluate(metrics), expected)
         self.assertFalse(self.page.locator("#sheet-editor").is_visible())
         self.page.emulate_media(media="screen")
         self.assertEqual(self.page.locator(".page").count(), 2)
-        self.page.locator(".column .textbox_stacked_lone").first.click()
-        if not self.button("Duplicate").is_disabled():
-            self.button("Duplicate").click()
+        self.button("Duplicate").click()
         ids = self.page.locator("[id]").evaluate_all("(nodes) => nodes.map(node => node.id)")
         self.assertEqual(len(ids), len(set(ids)))
         counts = self.page.locator("inventory-section").evaluate_all("(sections) => sections.map(section => section.children.length)")
@@ -200,6 +199,23 @@ class SheetEditorTests(unittest.TestCase):
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
         self.assertEqual(self.page.locator(".spell_line").count(), spell_rows)
+
+    def test_tight_sheet_fits_print_area_with_same_screen_geometry(self):
+        self.open(Path("Code for characters") / "Characters DiA" / "Morgran Flameforge Oath of Glory Paladin.html")
+        # Lowest content edge inside the page-grid cells relative to the cutout's bottom, in mm
+        # (cells themselves stretch to the bottom; positive = content past the print area).
+        overflow = """() => { const c = document.querySelector('.page_cutout').getBoundingClientRect();
+          return Math.max(...[...document.querySelectorAll('.page_cutout > * > *')]
+            .filter(n => n.getClientRects().length && getComputedStyle(n).position !== 'absolute')
+            .map(n => n.getBoundingClientRect().bottom - c.bottom)) * 25.4 / 96; }"""
+        screen = self.page.evaluate(overflow)
+        self.page.emulate_media(media="print")
+        printed = self.page.evaluate(overflow)
+        self.page.emulate_media(media="screen")
+        self.assertLess(printed, -0.5)
+        self.assertAlmostEqual(screen, printed, places=2)
+        self.edit()
+        self.assertEqual(self.page.locator(".se-overflow").inner_text(), "Content fits within the existing page boundaries.")
 
     def test_file_save_success_cancellation_and_failure(self):
         self.open(Path("index.html"))
@@ -278,9 +294,71 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Save as…").click()
         self.page.wait_for_function("document.querySelector('.se-status').textContent.includes('cancelled')")
 
-    def test_empty_targets_cross_page_moves_ids_and_unsupported_scripts(self):
+    def test_grid_cell_drop_edge_resize_and_divisions(self):
+        self.open(Path("index.html"))
+        self.edit()
+        root = self.page.locator(".page_cutout").first
+        place = "(el) => ['--x','--y','--w','--h'].map(k => Number(getComputedStyle(el).getPropertyValue(k)))"
+        lines = "(axis) => SheetLayout.lines(document.querySelector('.page_cutout'), axis)"
+        xs = self.page.evaluate(lines, "x")
+        ys = self.page.evaluate(lines, "y")
+        target = {"x": (xs[2] + xs[3]) / 2 - root.bounding_box()["x"], "y": (ys[7] + ys[8]) / 2 - root.bounding_box()["y"]}
+        self.button("Feature box").drag_to(root, target_position=target)
+        added = self.page.locator(".page_cutout > *").filter(has_text="Feature description")
+        self.assertEqual(self.page.locator(".se-selected").inner_text().count("Feature description"), 1)
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 5])
+        # Dragging the bottom edge snaps to the parent's row lines.
+        added.evaluate("el => el.scrollIntoView({block: 'center'})")
+        self.settle()
+        edge = self.page.locator(".se-edge-s").bounding_box()
+        ys = self.page.evaluate(lines, "y")
+        self.page.mouse.move(edge["x"] + edge["width"] / 2, edge["y"] + 4)
+        self.page.mouse.down()
+        self.page.mouse.move(edge["x"] + edge["width"] / 2, ys[11] - 3, steps=5)
+        self.assertIn("1 × ", self.page.locator(".se-preview").inner_text())
+        self.page.mouse.up()
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 4])
+        # Growing into the occupied column to the left is rejected.
+        edge = self.page.locator(".se-edge-w").bounding_box()
+        xs = self.page.evaluate(lines, "x")
+        self.page.mouse.move(edge["x"] + 4, edge["y"] + edge["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(xs[1] + 3, edge["y"] + edge["height"] / 2, steps=5)
+        self.assertEqual(self.page.locator(".se-preview.se-invalid").count(), 1)
+        self.page.mouse.up()
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 4])
+        self.assertIn("cover another block", self.page.locator(".se-status").inner_text())
+        # Typed places are validated the same way.
+        column = self.page.get_by_label("Column", exact=True)
+        column.fill("1")
+        column.dispatch_event("change")
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 4])
+        self.assertIn("overlaps", self.page.locator(".se-status").inner_text())
+        self.page.get_by_label("Height", exact=True).fill("2")
+        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 2])
+        # The page itself is a selectable container whose divisions can change.
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Page 1")
+        columns = self.page.get_by_label("Columns", exact=True)
+        columns.fill("6")
+        columns.dispatch_event("change")
+        self.assertEqual(root.evaluate("el => getComputedStyle(el).getPropertyValue('--cols').trim()"), "6")
+        self.assertEqual(added.evaluate(place), [5, 8, 2, 2])
+        self.button("Undo").click()
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 2])
+        # Palette clicks with the page selected fill a free cell.
+        self.button("Text box").click()
+        self.assertEqual(self.page.locator(".se-selected").evaluate(place)[0], 3)
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        moved = self.page.locator(".page_cutout > .textbox_stacked_lone").filter(has_text="Feature description")
+        self.assertEqual(moved.evaluate(place), [3, 8, 1, 2])
+
+    def test_convert_legacy_layout_ids_and_unsupported_scripts(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8").split("<body", 1)[0]
-        first = '<grid-container><div class="textbox_big" id="notes"><div class="boxLabelInside" id="heading"><b>Notes</b><hr></div><div class="text"><b>Bold</b><br>Line</div><a href="#heading">Heading link</a></div><div class="textbox_big" id="test-spells" style="grid-template-columns:repeat(2,1fr)"><div class="boxLabelInside">Test spells</div><div class="spell_line"><div class="text_notchedbox"></div><img src="elements/Checkbox.png"><div class="text_underscore"></div></div></div></grid-container><grid-container></grid-container>'
+        first = '<grid-container><div class="textbox_big" id="notes"><div class="boxLabelInside" id="heading"><b>Notes</b><hr></div><div class="text"><b>Bold</b><br>Line</div><a href="#heading">Heading link</a></div></grid-container><grid-container data-sheet-zone="column"></grid-container>'
         second = "<grid-container></grid-container><grid-container></grid-container>"
         body = "".join(
             '<div class="page"><div class="page_cutout" style="width:20.2cm;height:28.9cm;display:grid;grid-template-columns:1fr 1fr">' + content + "</div></div>"
@@ -294,7 +372,12 @@ class SheetEditorTests(unittest.TestCase):
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
         self.edit()
-        self.assertNotEqual(self.page.locator(".se-target").input_value(), "")
+        self.assertTrue(self.page.locator(".se-convert").is_visible())
+        self.button("Convert layout").click()
+        self.assertFalse(self.page.locator(".se-convert").is_visible())
+        self.assertEqual(self.page.locator(".page_cutout:not([data-layout])").count(), 0)
+        self.assertEqual(self.page.locator("[data-sheet-zone]").count(), 0)
+        self.assertEqual(self.page.locator(".page_cutout").first.evaluate("el => SheetLayout.size(el).cols"), 2)
         self.page.locator("#notes .text").click()
         self.button("Duplicate").click()
         self.assertEqual(self.page.locator('[id="notes"]').count(), 1)
@@ -307,19 +390,14 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(target.locator(".textbox_big").count(), 1)
         self.button("Remove").click()
         self.assertEqual(target.locator(".textbox_big").count(), 0)
-        self.button("Feature box").drag_to(target, target_position={"x": 20, "y": 20})
-        self.assertEqual(target.get_by_text("Feature description", exact=True).count(), 1)
-        self.page.locator("#test-spells .spell_line").click()
-        self.button("Remove").click()
-        option = self.page.locator(".se-target option").filter(has_text="Test spells")
-        self.assertEqual(option.count(), 1)
-        self.page.locator(".se-target").select_option(option.get_attribute("value"))
-        self.button("Spell row").click()
-        self.assertEqual(self.page.locator("#test-spells .spell_line").count(), 1)
-        # Selecting a flow group permits edits; explicit-grid compound content does not.
-        self.page.evaluate("document.querySelector('#notes').style.gridRow = '1'")
         self.page.locator("#notes .text").click()
-        self.assertTrue(self.button("Move to destination").is_disabled())
+        option = self.page.locator(".se-target option").filter(has_text="Page 2:").last
+        self.page.locator(".se-target").select_option(option.get_attribute("value"))
+        self.button("Move to destination").click()
+        self.assertEqual(self.page.locator(".page").nth(1).locator("grid-container").nth(1).locator("#notes").count(), 1)
+        for _ in range(5):
+            self.button("Undo").click()
+        self.assertEqual(self.page.locator(".page_cutout:not([data-layout])").count(), 2)
         self.page.evaluate("""() => {
           const script = document.createElement('script');
           script.textContent = 'window.customSheetBehavior = true;';

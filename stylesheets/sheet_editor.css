@@ -35,6 +35,18 @@
   cursor: grab; font-size: 12px; padding: 3px 7px;
 }
 #sheet-editor .se-marker { position: fixed; background: #1267c4; height: 3px; pointer-events: none; }
+#sheet-editor .se-edge { position: fixed; z-index: 20001; background: #1267c4aa; border-radius: 3px; touch-action: none; }
+#sheet-editor .se-edge-e, #sheet-editor .se-edge-w { cursor: ew-resize; }
+#sheet-editor .se-edge-n, #sheet-editor .se-edge-s { cursor: ns-resize; }
+#sheet-editor .se-edge:hover { background: #1267c4; }
+#sheet-editor .se-preview {
+  position: fixed; z-index: 20000; pointer-events: none; display: flex; align-items: center; justify-content: center;
+  background: #1267c422; border: 2px solid #1267c4; color: #0b3f75; font-weight: bold;
+}
+#sheet-editor .se-preview.se-invalid { background: #a1191922; border-color: #a11919; color: #a11919; }
+#sheet-editor .se-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+#sheet-editor .se-convert { background: #fff4d6; border: 1px solid #c9a227; padding: 6px 8px; margin-bottom: 8px; }
+#sheet-editor .se-convert p { margin: 0 0 6px; }
 #sheet-editor [hidden] { display: none !important; }
 @media screen {
   body.se-ready { padding-top: 58px; }
@@ -42,6 +54,7 @@
   .se-selected { outline: 2px solid #1267c4 !important; outline-offset: 2px; }
   .se-destination { outline: 2px dashed #1267c4 !important; outline-offset: 3px; }
   .se-empty { min-height: 12mm !important; min-width: 12mm !important; }
+  body.se-editing .page [data-layout] { outline: 1px dashed #1267c466; outline-offset: -1px; }
   [contenteditable][data-se-text] { cursor: text; outline: 1px dotted #1267c4; min-height: 1em; }
 }
 @media print {

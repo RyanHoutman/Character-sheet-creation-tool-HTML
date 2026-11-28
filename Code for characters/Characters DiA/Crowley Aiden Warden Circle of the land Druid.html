@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
   <base href="about:blank">
@@ -18,6 +16,44 @@
     }
     tryRoot();
   </script>  <script src="scripts/styles.js"></script>
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Crowley Aiden Warden Circle of the land Druid</title>
@@ -43,84 +79,61 @@
 
   <div class="page">
 
-  	<div class=page_cutout
-			style="
-			width: 20.2cm; 
-			height: 28.9cm;
-			display: grid;
-			grid-template-columns: 1fr 1fr 1fr;
-			grid-template-rows: 23mm repeat(5, max-content);
-			grid-auto-flow: column;
-		">
+  	<div class="page_cutout" style="width: 20.2cm; height: 28.9cm; display: grid; --cols: 3; --rows: 14;" data-layout="grid">
 
 			<!-- This is a box with the size of A4 -->
 
 			<!-- NAMEBOX -->
-			<grid-container style="
-				grid-row: 1;
-				grid-column: 1/3;
-				grid-template-columns: max-content max-content;
-			">
-				<div class=namebanner style="grid-column: 1; grid-row: 1; margin: 0 0.4cm">
-					<div class=name></div>
-					<div class=level></div>
-					<div class=box style="
+			<grid-container style="--x: 1; --y: 1; --w: 2; --h: 1; --cols: 23;" data-layout="stack">
+				<div class="namebanner" style="margin: 0px 0.4cm; --w: 23;">
+					<div class="name"></div>
+					<div class="level"></div>
+					<div class="box" style="
 							grid-template-columns: repeat(3, 1fr);
 							grid-template-rows: repeat(2, 1fr);
 						">
-							<div class=text_lines>Race</div>
-							<div class=text_lines>Height</div>
-							<div class=text_lines>Weight</div>
-							<div class=text_lines>Class</div>
-							<div class=text_lines>Subclass</div>
-							<div class=text_lines>Alignment</div>
+							<div class="text_lines">Race</div>
+							<div class="text_lines">Height</div>
+							<div class="text_lines">Weight</div>
+							<div class="text_lines">Class</div>
+							<div class="text_lines">Subclass</div>
+							<div class="text_lines">Alignment</div>
 					</div>
 				</div>
 			</grid-container>
 
 
 			<!-- Column 1 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 1;
-			">
+			<grid-container style="--x: 1; --y: 2; --w: 1; --h: 13; --cols: 1;" data-layout="stack">
 
 				<!-- SPELL ATTACK BONUS, PACT SLOT LEVEL, INSPIRATION, SPELLSAVE -->
-				<div style="
-					/*grid-column: 1; grid-row: 2;*/
-					display: grid;
-					grid-template-columns: repeat(2, 1fr);
-					grid-template-rows: repeat(2, max-content);
-					align-content: start;
-					grid-column-gap: 1mm;
-					grid-row-gap: 0.5mm;
-					">
+				<div style="display: grid; align-content: start; gap: 0.5mm 1mm; --cols: 2;" data-layout="stack">
 
-					<div class=skill_banner>
-						<div class=banner><p>Proficiency bonus</p></div>
-						<img class=tag1 src="elements/smallbox_1.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Proficiency bonus</p></div>
+						<img class="tag1" src="elements/smallbox_1.png">
 					</div>
 
-					<div class=skill_banner>
-						<div class=banner><p>Inspiration</p></div>
-						<img class=tag2 src="elements/smallbox_2.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Inspiration</p></div>
+						<img class="tag2" src="elements/smallbox_2.png">
 					</div>
 
-					<div class=skill_banner>
-						<div class=banner><p>Spell attack bonus</p></div>
-						<img class=tag3 src="elements/smallbox_3.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Spell attack bonus</p></div>
+						<img class="tag3" src="elements/smallbox_3.png">
 					</div>
 
-					<div class=skill_banner>
-						<div class=banner><p>Spell save DC</p></div>
-						<img class=tag3 src="elements/smallbox_3.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Spell save DC</p></div>
+						<img class="tag3" src="elements/smallbox_3.png">
 					</div>
 				</div>
 
 				<!-- STATS AND SKILLS -->
-				<div class=shadowbox>
+				<div class="shadowbox" data-layout="stack" style="--cols: 1;">
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Strength</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Strength Saving Throw</dt>
@@ -128,7 +141,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Dexterity</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Dexterity Saving Throw</dt>
@@ -138,14 +151,14 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Constitution</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Constitution Saving Throw</dt>
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Intelligence</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Intelligence Saving Throw</dt>
@@ -157,7 +170,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Wisdom</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Wisdom Saving Throw</dt>
@@ -169,7 +182,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Charisma</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Charisma Saving Throw</dt>
@@ -182,35 +195,32 @@
 				</div>
 
 				<!-- RACE AND BACKGROUND -->
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Race and Background</div>
+					<div class="boxLabelInside">Race and Background</div>
 
-					<div class=textbox_stacked_top>
-						<div class=boxLabelInside>Tools and Languages<hr></div>
-						<div class=text><center>Cartographer's tools, Herbalism kit</center></div>
-						<div class=text><center>Druidic, Common, Common Sign Language, Draconic</center></div>
+					<div class="textbox_stacked_top">
+						<div class="boxLabelInside">Tools and Languages<hr></div>
+						<div class="text"><center>Cartographer's tools, Herbalism kit</center></div>
+						<div class="text"><center>Druidic, Common, Common Sign Language, Draconic</center></div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Weapons and Armour<hr></div>
-						<div class=text><center>Simple weapons, Light armour, Shields</center></div>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Weapons and Armour<hr></div>
+						<div class="text"><center>Simple weapons, Light armour, Shields</center></div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Racial Features<hr></div>
-						<div class=text><b>Dark vision (60)</b>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Racial Features<hr></div>
+						<div class="text"><b>Dark vision (60)</b>
 							<b>Otherworldly Presence</b> You know the <i>Thaumaturgy</i> cantrip.
 							<b>Fiendish Legacy</b> You know the <i>Resistance</i> cantrip. At level 3, you learn the <i>Hellish Rebuke</i> spell and at level 5, the <i>Darkness</i> spell. You always have them prepared. You can cast them once without a spell slot, and you regain the ability to cast them in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Wisdom is your spellcasting ability for these spells.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>Magic Initiate<hr></div>
-						<div class=text><b>Two cantrips</b> You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Wisdom is your spellcasting ability for this feat's spells.
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">Magic Initiate<hr></div>
+						<div class="text"><b>Two cantrips</b> You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Wisdom is your spellcasting ability for this feat's spells.
 						<b>Level 1 Spell</b> Choose a level 1 spell from the same list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.
 						<b>Spell Change</b> When you gain a level, you can choose again.
 						</div>
@@ -220,10 +230,7 @@
 
 
 			<!-- Column 2 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 2;
-			">
+			<grid-container style="--x: 2; --y: 2; --w: 1; --h: 13; --cols: 1;" data-layout="stack">
 
 				<!-- SPELLSLOTS ->
 				<div class=textbox_big
@@ -290,110 +297,105 @@
 				</div><!---->
 
 				<!-- AC HITPOINTS INITIATIVE SPEED -->
-				<div class=shadowbox 
-					style="
+				<div class="shadowbox" style="
 						grid-template-columns: repeat(3, max-content);
 						grid-template-rows: repeat(3, 1fr);
 						grid-auto-flow: column;
 					">
 
 					<div class="textbox_paper hpbox" style="grid-column: 1/3; grid-row: 1/3;">
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Maximum hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Current hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Temporary hitpoints</div>
 						</div>
 
-						<div class=levelup_hp style="grid-column: 1/-1; grid-row: 2;">
-							<div class=boxLabelOutside style="grid-column: 1/-1">HP rolled at a level up</div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
+						<div class="levelup_hp" style="grid-column: 1/-1; grid-row: 2;">
+							<div class="boxLabelOutside" style="grid-column: 1/-1">HP rolled at a level up</div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
 						</div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Wild Shape</b></div>
-						<div class=simplebox><div class=boxLabelOutside>Max uses</div></div>
+						<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b></b></div>
 					</div>
 
-					<div class=shieldbox>
+					<div class="shieldbox">
 						<div class="boxLabelInside"><b>AC</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Initiative</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Speed</b></div>
 					</div>
 				</div>
 
 				<!-- ATTACKS -->
-				<div class=textbox_big>
-					<div class=boxLabelInside><b>Attacks</b><hr></div>
-					<div style="
-						display: grid;
-						grid-template-columns: 1fr;
-						grid-row-gap: 0.5mm;
-						">
-						<div class=weapon_line_headers>
-							<div class=shaded_text>Weapon name</div>
-							<div class=shaded_text>Atk bonus</div>
-							<div class=shaded_text>Damage/type</div>
+				<div class="textbox_big" data-layout="stack" style="--cols: 1;">
+					<div class="boxLabelInside"><b>Attacks</b><hr></div>
+					<div style="display: grid; row-gap: 0.5mm; --cols: 1;" data-layout="stack">
+						<div class="weapon_line_headers">
+							<div class="shaded_text">Weapon name</div>
+							<div class="shaded_text">Atk bonus</div>
+							<div class="shaded_text">Damage/type</div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
 					</div>
 				</div><!---->
@@ -421,55 +423,52 @@
 					</script>
 				</div><!---->
 
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Class Features</div>
+					<div class="boxLabelInside">Class Features</div>
 
-						<div class=textbox_stacked_top>
-						<div class=boxLabelInside>Druidic<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>1</div>
-						<div class=text>You always have the Speak with Animals spell prepared.
+						<div class="textbox_stacked_top">
+						<div class="boxLabelInside">Druidic<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">1</div>
+						<div class="text">You always have the Speak with Animals spell prepared.
 							You can use Druidic to leave hidden messages. You and others who know Druidic automatically spot such a message. Others spot the message's presence with a successful DC 15 Intelligence (Investigation) check but can't decipher it without magic.
 						</div>
 					</div>
 
 					
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Primal Order: Magician<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>1</div>
-						<div class=text>You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1).
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Primal Order: Magician<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">1</div>
+						<div class="text">You know one extra cantrip from the Druid spell list. In addition, your mystical connection to nature gives you a bonus to your Intelligence (Arcana or Nature) checks. The bonus equals your Wisdom modifier (minimum bonus of +1).
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Spellcasting<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>1</div>
-						<div class=text>You regain all expended slots when you finish a Long Rest.
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Spellcasting<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">1</div>
+						<div class="text">You regain all expended slots when you finish a Long Rest.
 							Whenever you finish a Long Rest, you can change your list of prepared spells, replacing any of the spells with other Druid spells for which you have spell slots.
 							Wisdom is your spellcasting ability for your Druid spells.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Wild Companion<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>2</div>
-						<div class=text>As a Magic action, you can expend a spell slot or a use of Wild Shape to cast the Find Familiar spell without Material components. When you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest.
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Wild Companion<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">2</div>
+						<div class="text">As a Magic action, you can expend a spell slot or a use of Wild Shape to cast the Find Familiar spell without Material components. When you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>Wild Shape<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>2</div>
-						<div class=text>As a Bonus Action, you shape-shift into a Beast form that you have learned for this feature. You stay in that form for a number of hours equal to half your Druid level or until you use Wild Shape again, have the Incapacitated condition, or die. You can also leave the form early as a Bonus Action.
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">Wild Shape<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">2</div>
+						<div class="text">As a Bonus Action, you shape-shift into a Beast form that you have learned for this feature. You stay in that form for a number of hours equal to half your Druid level or until you use Wild Shape again, have the Incapacitated condition, or die. You can also leave the form early as a Bonus Action.
 
 						<b>Number of Uses</b> You regain one use when you finish a Short Rest, and you regain all when you finish a Long Rest.
 						<b>Known Forms</b> Whenever you finish a Long Rest, you can replace one of your known forms with another eligible form.
@@ -485,22 +484,17 @@
 
 
 			<!-- Column 3 -->
-			<div class=shadowbox 
-				style="
-					grid-row: 1;
-					grid-column: 3;
-					grid-row-gap: 0.5mm;
-				">
+			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 14; --cols: 1;" data-layout="stack">
 
-				<div class=boxLabelInside>Class Features</div>
+				<div class="boxLabelInside">Class Features</div>
 
 				
 
-				<div class=textbox_stacked_top>
-					<div class=boxLabelInside>Circle of Land Spells<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text>Whenever you finish a Long Rest, choose one type of land: arid, polar, temperate, or tropical. Consult the table below that corresponds to the chosen type; you have the spells listed for your Druid level and lower prepared.
+				<div class="textbox_stacked_top">
+					<div class="boxLabelInside">Circle of Land Spells<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text">Whenever you finish a Long Rest, choose one type of land: arid, polar, temperate, or tropical. Consult the table below that corresponds to the chosen type; you have the spells listed for your Druid level and lower prepared.
 					<b>Arid Land</b>
 						3rd	Blur, Burning Hands, Fire Bolt
 						5th	Fireball
@@ -524,62 +518,62 @@
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Land's Aid<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text>As a Magic action, you can expend a use of your Wild Shape and choose a point within 60 feet of yourself. Vitality-giving flowers and life-draining thorns appear for a moment in a 10-foot-radius Sphere centered on that point. Each creature of your choice in the Sphere must make a Constitution saving throw against your spell save DC, taking 2d6 Necrotic damage on a failed save or half as much damage on a successful one. One creature of your choice in that area regains 2d6 Hit Points.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Land's Aid<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text">As a Magic action, you can expend a use of your Wild Shape and choose a point within 60 feet of yourself. Vitality-giving flowers and life-draining thorns appear for a moment in a 10-foot-radius Sphere centered on that point. Each creature of your choice in the Sphere must make a Constitution saving throw against your spell save DC, taking 2d6 Necrotic damage on a failed save or half as much damage on a successful one. One creature of your choice in that area regains 2d6 Hit Points.
 
 					The damage and healing increase by 1d6 when you reach Druid levels 10 (3d6) and 14 (4d6).
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>‎<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>4</div>
-					<div class=text>
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">‎<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">4</div>
+					<div class="text">
 
 
 
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Wild Resurgence<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>5</div>
-					<div class=text>Once on each of your turns, if you have no uses of Wild Shape left, you can give yourself one use by expending a spell slot.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Wild Resurgence<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">5</div>
+					<div class="text">Once on each of your turns, if you have no uses of Wild Shape left, you can give yourself one use by expending a spell slot.
 					In addition, you can expend one use of Wild Shape to give yourself a level 1 spell slot, but you can't do so again until you finish a Long Rest.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Natural Recovery<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>6</div>
-					<div class=text>You can cast one of the level 1+ spells that you have prepared from your Circle Spells feature without expending a spell slot, and you must finish a Long Rest before you do so again.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Natural Recovery<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">6</div>
+					<div class="text">You can cast one of the level 1+ spells that you have prepared from your Circle Spells feature without expending a spell slot, and you must finish a Long Rest before you do so again.
 
 					In addition, when you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your Druid level (round up), and none of them can be level 6+. For example, if you're a level 6 Druid, you can recover up to three levels' worth of spell slots. You can recover a level 3 spell slot, a level 2 and a level 1 spell slot, or three level 1 spell slots. Once you recover spell slots with this feature, you can't do so again until you finish a Long Rest.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Elemental Fury<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>7</div>
-					<div class=text>
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Elemental Fury<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">7</div>
+					<div class="text">
 
 
 
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Nature's Ward<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>10</div>
-					<div class=text>You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature's Ward table.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Nature's Ward<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">10</div>
+					<div class="text">You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature's Ward table.
 						<b>Arid:</b> Fire
 						<b>Polar:</b> Cold
 						<b>Temperate:</b> Lightning
@@ -587,21 +581,21 @@
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Nature's Sanctuary<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>14</div>
-					<div class=text>As a Magic action, you can expend a use of your Wild Shape and cause spectral trees and vines to appear in a 15-foot Cube on the ground within 120 feet of yourself. They last there for 1 minute or until you have the Incapacitated condition or die. You and your allies have Half Cover while in that area, and your allies gain the current Resistance of your Nature's Ward while there.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Nature's Sanctuary<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">14</div>
+					<div class="text">As a Magic action, you can expend a use of your Wild Shape and cause spectral trees and vines to appear in a 15-foot Cube on the ground within 120 feet of yourself. They last there for 1 minute or until you have the Incapacitated condition or die. You and your allies have Half Cover while in that area, and your allies gain the current Resistance of your Nature's Ward while there.
 
 					As a Bonus Action, you can move the Cube up to 60 feet to ground within 120 feet of yourself.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_bottom>
-					<div class=boxLabelInside>Improved Elemental Fury<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>15</div>
-					<div class=text>
+				<div class="textbox_stacked_bottom">
+					<div class="boxLabelInside">Improved Elemental Fury<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">15</div>
+					<div class="text">
 
 
 
@@ -637,174 +631,8 @@
 
 
 
-	<script>
-		var all_inventory_sections = document.getElementsByTagName("inventory-section");
-
-		for (e of all_inventory_sections)
-		{
-			// console.log(e.getAttribute("content"));
-			const content_tokenized = e.hasAttribute("content") ? e.getAttribute("content").split("\n") : [];
-
-
-			const content_exclude_tokenized = e.hasAttribute("content_exclude") ? e.getAttribute("content_exclude").split("\n") : [];
-
-			const header_tokenized = e.hasAttribute("header") ? e.getAttribute("header").split("_") : [];
-			const parser_tokenized = e.hasAttribute("parser") ? e.getAttribute("parser").split("_") : [];
-
-			const emptyrows = e.hasAttribute("emptyrows") ? e.getAttribute("emptyrows") : 0;
-			const rowheight = e.hasAttribute("height") ? e.getAttribute("height") : "low";
-
-			// create the header
-			for (h of header_tokenized)
-			{
-				item = document.createElement("shaded-text");
-				item.innerHTML = h;
-				e.appendChild(item);
-			}
-
-			// set the column width and count
-			style_string = "";
-			for (h of header_tokenized)
-			{
-				switch (h)
-				{
-					case "ITEM": style_string += "1fr "; break;
-					case "PLACE": style_string += "minmax(15mm, max-content) "; break;
-					default: style_string += "minmax(7mm, max-content) "; break;
-				}					
-			}
-			e.style["grid-template-columns"] = style_string;
-
-
-			// set the row spacing according to height
-			switch (rowheight)
-			{
-				case "low":
-					e.style["grid-row-gap"] = "0.5mm";
-					break;
-				case "high":
-					e.style["grid-row-gap"] = "2mm";
-					break;
-			}
-			
-
-
-			// set the content
-			// ignore the first enter
-			for (var i=1; i < content_tokenized.length; i += parser_tokenized.length)
-			{
-				if (content_exclude_tokenized.includes(content_tokenized[i+parser_tokenized.indexOf("ITEM")]))
-					continue;
-
-
-				for (h of header_tokenized)
-				{
-					var item;
-					switch (h)
-					{
-						case "ATTUNED":
-							item = document.createElement("checkbox-circle");
-							break;
-
-						default:
-							item = document.createElement("text-underscore");
-							break;
-					}
-
-					if (parser_tokenized.includes(h))
-						item.innerHTML = content_tokenized[i+parser_tokenized.indexOf(h)];
-
-					e.appendChild(item);
-				}
-			}
-
-
-			for (var i=0; i < emptyrows; i++)
-			{
-				for (h of header_tokenized)
-				{
-					var item;
-					switch (h)
-					{
-						case "ATTUNED":
-							item = document.createElement("checkbox-circle");
-							break;
-
-						default:
-							item = document.createElement("text-underscore");
-							break;
-					}
-					e.appendChild(item);
-				}
-			}
-		}
+	
 
 
 
-
-
-		// get all inventory-line elements
-		var all_inventory_line_elements = document.getElementsByTagName("inventory-line");
-
-		for (e of all_inventory_line_elements)
-		{
-			// console.log(e.getAttribute("content"));
-
-			if (!e.hasAttribute("content"))
-				continue;
-
-			const content_tokenized = e.getAttribute("content").split("_");
-
-			// set the correct spacings for the type of inventory line
-			switch(content_tokenized.length)
-			{
-				case 3:
-					e.style["grid-template-columns"] = "10mm 1fr max-content";
-					break;
-
-				case 4:
-					e.style["grid-template-columns"] = "10mm 1fr 11mm 8mm";
-					break;
-
-				case 5:
-					e.style["grid-template-columns"] = "10mm 10mm 1fr 11mm 8mm";
-					break;
-
-				case 6:
-					e.style["grid-template-columns"] = "10mm 10mm 11mm 1fr 11mm 8mm";
-					break;
-			}
-
-
-			for (token of content_tokenized)
-			{
-				var element;
-				if (token.includes("<") && token.includes(">"))
-				{
-					// console.log(token);
-					switch (token) {
-						case "<checkbox-circle>":
-							element = document.createElement("checkbox-circle");
-							// console.log("added");
-							break;
-					}
-				}
-				else
-				{
-					if (e.getAttribute("header"))
-						element = document.createElement("shaded-text");
-					else
-						element = document.createElement("text-underscore");
-
-					element.innerHTML = token;
-				}
-				
-				// console.log(token);
-				e.appendChild(element);
-			}
-		}
-
-	</script>
-</body>
-
-</html>
+<script src="scripts/inventory_sections.js"></script></body></html>

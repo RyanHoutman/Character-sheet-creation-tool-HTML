@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
   <base href="about:blank">
@@ -18,6 +16,44 @@
     }
     tryRoot();
   </script>  <script src="scripts/styles.js"></script>
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Inventory A4</title>
@@ -26,30 +62,18 @@
 <body style="--bleeding: 0cm;--margin: 0cm;">
   <div class="page">
 
-  	<div class=page_cutout
-  		style="
-			width: 20.4cm; 
-			height: 29.1cm;
-  		display: grid;
-  		grid-auto-flow: column;
-
-  		grid-row-gap: 1mm;
-  		grid-column-gap: 1mm;
-  	">
+  	<div class="page_cutout" style="width: 20.4cm; height: 29.1cm; display: grid; gap: 1mm; --cols: 1; --rows: 1;" data-layout="grid">
 
 			<!-- This is a box with the size of 16cm by 22cm -->
-			<shadow-box style="
-					height: 100%;
-					grid-template-columns: 7fr 7fr 8fr;
-				">
+			<shadow-box style="height: 100%; --x: 1; --y: 1; --w: 1; --h: 1; --cols: 20;" data-layout="stack">
 				<!-- <div class=boxLabelInside>Adventuring Gear</div> -->
 
-				<column-container>
+				<column-container style="--w: 7; --cols: 1;" data-layout="stack">
 					<!-- EQUIPMENT -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Equipment</b><hr></boxlabel-inside>
 
-						<inventory-section height="high" emptyrows=3 header="PLACE_ITEM_ATTUNED" parser="PLACE" content="
+						<inventory-section height="high" emptyrows="3" header="PLACE_ITEM_ATTUNED" parser="PLACE" content="
 						Head
 						Neck
 						Cloak
@@ -60,19 +84,19 @@
 						Ring
 						Ring
 						Belt
-						Boots"></inventory-section>
+						Boots" style="grid-template-columns: minmax(15mm, max-content) 1fr minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 					</textbox-big>
 
 					<!-- WEAPONS -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Weapons</b><hr></boxlabel-inside>
-						<inventory-section height="high" header="PLACE_ITEM_COST_WEIGHT" emptyrows=8></inventory-section>
+						<inventory-section height="high" header="PLACE_ITEM_COST_WEIGHT" emptyrows="8" style="grid-template-columns: minmax(15mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 					</textbox-big>
 
 					<!-- CLOTHES -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Clothes</b><hr></boxlabel-inside>
-						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows=3 parser="ITEM_SKIP_COST_WEIGHT_SKIP" content="
+						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows="3" parser="ITEM_SKIP_COST_WEIGHT_SKIP" content="
 						Common Clothes
 						Adventuring Gear
 						5 SP
@@ -87,19 +111,19 @@
 						Adventuring Gear
 						2 GP
 						4 lb.
-						PHB'24"></inventory-section>
+						PHB'24" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 					</textbox-big>
 					
 					<!-- BOOKS -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Books, Maps and Scrolls</b><hr></boxlabel-inside>
-						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows=5></inventory-section>
+						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows="5" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 					</textbox-big>
 
 					<!-- MAGIC ITEMS -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Magic Items</b><hr></boxlabel-inside>
-						<inventory-section height="high" emptyrows=10 header="BODY_BAG_ITEM_COST_WEIGHT" parser="" content=""></inventory-section>						
+						<inventory-section height="high" emptyrows="10" header="BODY_BAG_ITEM_COST_WEIGHT" parser="" content="" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>						
 					</textbox-big>
 
 					<!-- <shaded-text style="text-transform: none;">
@@ -129,16 +153,9 @@
 							font-weight: bold;
 						}
 					</style>
-					<div style="
-						/*grid-column: 1/3;*/
-						display: grid;
-						grid-template-columns: repeat(2, max-content);
-						grid-template-rows: repeat(2, max-content);
-						grid-row-gap: 1mm;
-						grid-column-gap: 1mm;
-						">
-						<table class=conversion_table style="grid-column: 1; grid-row: 1/-1;">
-						  <tr>
+					<div style="display: grid; gap: 1mm; --cols: 23; --rows: 11;" data-layout="grid">
+						<table class="conversion_table" style="--x: 1; --y: 1; --w: 11; --h: 11;">
+						  <tbody><tr>
 						    <th></th>
 						    <th>gallon</th>
 						    <th>quart</th>
@@ -173,10 +190,10 @@
 						    <td>0.47</td>
 						    <td>0.03</td>
 						  </tr>
-						</table>
+						</tbody></table>
 
-						<table class=conversion_table style="grid-column: 2; grid-row: 1;">
-						  <tr>
+						<table class="conversion_table" style="--x: 12; --y: 1; --w: 11; --h: 4;">
+						  <tbody><tr>
 						    <th>inch</th>
 						    <th>feet</th>
 						    <th>yard</th>
@@ -190,11 +207,11 @@
 						    <td>1.6km</td>
 						    <td>5.5km</td>
 						  </tr>
-						</table>
+						</tbody></table>
 
 
-						<table class=conversion_table style="grid-column: 2; grid-row: 2;">
-						  <tr>
+						<table class="conversion_table" style="--x: 12; --y: 6; --w: 11; --h: 6;">
+						  <tbody><tr>
 						    <th></th>
 						    <th>pound</th>
 						    <th>ounce</th>
@@ -209,17 +226,17 @@
 						    <td>454</td>
 						    <td>28</td>
 						  </tr>
-						</table>
+						</tbody></table>
 					</div>
 				</column-container>
 
 
 
-				<column-container>
+				<column-container style="--w: 6; --cols: 1;" data-layout="stack">
 					<!-- MONEY AND TREASURE -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Money and Treasure</b><hr></boxlabel-inside>
-						<inventory-section height="high" emptyrows=9 header="BODY_BAG_ITEM_COST_WEIGHT" parser="" content=""></inventory-section>
+						<inventory-section height="high" emptyrows="9" header="BODY_BAG_ITEM_COST_WEIGHT" parser="" content="" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 						
 						<grid-container style="
 							margin-top: 5mm;
@@ -276,12 +293,12 @@
 					</textbox-big>
 
 					<!-- MISCELLANEOUS -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Miscellaneous</b><hr></boxlabel-inside>
-						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows=20></inventory-section>
+						<inventory-section height="high" header="BODY_BAG_ITEM_COST_WEIGHT" emptyrows="20" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>
 					</textbox-big>
 
-					<textbox-big><div class=text>
+					<textbox-big><div class="text">
 						
 
 
@@ -322,9 +339,9 @@
 					
 				</column-container>
 
-				<column-container style="grid-row: 1/3;">
+				<column-container style="--w: 7; --cols: 1;" data-layout="stack">
 					<!-- CONSUMABLES -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Consumables</b><hr></boxlabel-inside>
 
 						<inventory-section height="high" header="BODY_BAG_UNIT_ITEM_COST_WEIGHT" parser="UNIT_ITEM_COST_WEIGHT" content="
@@ -387,16 +404,15 @@
 						gallons
 						Water
 						-
-						8⅓ lb."></inventory-section>						
+						8⅓ lb." style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 1.6mm;"></inventory-section>						
 					</textbox-big>
 
 
 					<!-- GEAR -->
-					<textbox-big>
+					<textbox-big data-layout="stack" style="--cols: 1;">
 						<boxlabel-inside><b>Gear</b><hr></boxlabel-inside>
 
-						<inventory-section height="low" header="BODY_BAG_ITEM_COST_WEIGHT" parser="ITEM_SKIP_COST_WEIGHT_SKIP" 
-						content_exclude="
+						<inventory-section height="low" header="BODY_BAG_ITEM_COST_WEIGHT" parser="ITEM_SKIP_COST_WEIGHT_SKIP" content_exclude="
 						Acid
 						Alchemist's Fire
 						Antitoxin
@@ -431,9 +447,7 @@
 						Iron Spikes
 						Map
 						Trinket
-						"
-
-						content="
+						" content="
 						Acid
 						Adventuring Gear
 						25 gp
@@ -818,7 +832,7 @@
 						Adventuring Gear
 						2 sp
 						5 lb.
-						PHB'24"></inventory-section>
+						PHB'24" style="grid-template-columns: minmax(7mm, max-content) minmax(7mm, max-content) 1fr minmax(7mm, max-content) minmax(7mm, max-content); row-gap: 0.5mm;"></inventory-section>
 					</textbox-big>
 
 
@@ -975,7 +989,8 @@
 	</div>
 
 
-  <script src="scripts/inventory_sections.js"></script> 
-</body>
+   
 
-</html>
+
+
+<script src="scripts/inventory_sections.js"></script></body></html>

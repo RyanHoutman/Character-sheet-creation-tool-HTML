@@ -1,0 +1,49 @@
+/*
+Fraction layout. Every container divides itself into equal parts; every child takes an integer number of them.
+
+  data-layout="grid"   style="--cols: 3; --rows: 12"   fixed cells; children: style="--x: 1; --y: 2; --w: 1; --h: 11"
+                                                       (start column/row, and how many columns/rows they span)
+  data-layout="stack"  style="--cols: 2"               height fits the content; children flow top to bottom
+                                                       in document order and only set --w (default 1)
+*/
+@property --cols { syntax: "<integer>"; inherits: false; initial-value: 1; }
+@property --rows { syntax: "<integer>"; inherits: false; initial-value: 1; }
+@property --x { syntax: "<integer>"; inherits: false; initial-value: 1; }
+@property --y { syntax: "<integer>"; inherits: false; initial-value: 1; }
+@property --w { syntax: "<integer>"; inherits: false; initial-value: 1; }
+@property --h { syntax: "<integer>"; inherits: false; initial-value: 1; }
+
+[data-layout] {
+	display: grid !important;
+	grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) !important;
+	grid-auto-flow: row !important;
+}
+
+[data-layout="grid"] {
+	grid-template-rows: repeat(var(--rows), minmax(0, 1fr)) !important;
+}
+
+[data-layout="grid"] > * {
+	grid-column: var(--x) / span var(--w) !important;
+	grid-row: var(--y) / span var(--h) !important;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* Boxes fill the height of their cells; components with a fixed drawing size keep it. */
+[data-layout="grid"] > :not(.statbox, .simplebox, .shieldbox, .skill_banner, .namebanner, img) {
+	height: auto;
+	align-self: stretch;
+}
+
+[data-layout="stack"] {
+	grid-template-rows: none !important;
+	grid-auto-rows: max-content !important;
+	align-content: start;
+}
+
+[data-layout="stack"] > * {
+	grid-column: auto / span var(--w) !important;
+	grid-row: auto !important;
+	min-width: 0;
+}

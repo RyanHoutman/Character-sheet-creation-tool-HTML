@@ -2,30 +2,28 @@
   "use strict";
   if (document.getElementById("sheet-editor") || !document.querySelector(".page")) return;
 
+  const layout = window.SheetLayout;
   const blockSelector = [
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".shieldbox", ".namebanner"
+    ".simplebox", ".shieldbox", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
     ".leveltag_text", ".text_lines", ".text_notchedbox", ".text_underscore", "text-underscore",
     ".shaded_text", "shaded-text", ".banner p", ".skills dt", ".spellslot_column .header"
   ].join(",");
-  const layoutSelector = [
-    "grid-container", "column-container", ".column", ".shadowbox", "shadow-box",
-    ".textbox_big", "textbox-big", ".textbox_stacked_top", ".textbox_stacked_middle",
-    ".textbox_stacked_bottom", ".textbox_stacked_lone", "[data-sheet-zone]"
-  ].join(",");
   const stacked = ["textbox_stacked_top", "textbox_stacked_middle", "textbox_stacked_bottom", "textbox_stacked_lone"];
   const inventory = window.SheetInventory;
   const pages = () => Array.from(document.querySelectorAll(".page"));
+  const roots = () => pages().map(page => page.querySelector(".page_cutout")).filter(Boolean);
   let editing = false;
   let selected = null;
   let zones = [];
   let drag = null;
   let drop = null;
+  let resize = null;
   let textBefore = null;
   let fileHandle = null;
   let saving = false;
@@ -46,30 +44,45 @@
       <span class="se-status" role="status" aria-live="polite">Viewing sheet</span>
     </div>
     <div class="se-sidebar" hidden>
-      <h2>Selected block</h2><div class="se-selection">Click a block to select it.</div>
+      <div class="se-convert" hidden>
+        <p>This sheet does not use the fraction layout yet.</p>
+        <button data-action="convert">Convert layout</button>
+      </div>
+      <h2>Selected</h2><div class="se-selection">Click a block or container to select it.</div>
       <div class="se-actions">
         <button data-action="parent">Select parent</button>
         <button data-action="duplicate">Duplicate</button>
         <button data-action="remove">Remove</button>
-        <button data-action="up">Move up</button><button data-action="down">Move down</button>
       </div>
-      <label>Destination <select class="se-target"></select></label>
+      <div class="se-actions">
+        <button data-action="up" title="Earlier in a fit-content container, or one row up">Up</button>
+        <button data-action="down" title="Later in a fit-content container, or one row down">Down</button>
+        <button data-action="left" title="Earlier in a fit-content container, or one column left">Left</button>
+        <button data-action="right" title="Later in a fit-content container, or one column right">Right</button>
+      </div>
+      <div class="se-layout"></div>
+      <label>Destination container <select class="se-target"></select></label>
       <button data-action="move">Move to destination</button>
-      <h2>Add a block</h2><div class="se-palette"></div>
-      <p>Drag a palette block or the selected block's blue handle. Double-click text to edit it; click elsewhere to finish.</p>
+      <h2>Add</h2><div class="se-palette"></div>
+      <p>New blocks go into the selected container (or the selected block's container). Drag a palette entry or the selected block's blue handle onto the page; drag the blue edges to resize.</p>
       <div class="se-inventory" hidden></div>
       <h2>Print area</h2><div class="se-overflow"></div>
     </div>
     <button class="se-handle" draggable="true" hidden aria-label="Drag selected block">Drag block</button>
-    <div class="se-marker" hidden></div>`;
+    <div class="se-marker" hidden></div>
+    <div class="se-preview" hidden></div>
+    ${["n", "e", "s", "w"].map(edge => `<div class="se-edge se-edge-${edge}" data-edge="${edge}" hidden></div>`).join("")}`;
   document.body.appendChild(ui);
   document.body.classList.add("se-ready");
   const status = ui.querySelector(".se-status");
   const sidebar = ui.querySelector(".se-sidebar");
   const handle = ui.querySelector(".se-handle");
   const marker = ui.querySelector(".se-marker");
+  const preview = ui.querySelector(".se-preview");
+  const edges = Array.from(ui.querySelectorAll(".se-edge"));
   const destination = ui.querySelector(".se-target");
   const inventoryPanel = ui.querySelector(".se-inventory");
+  const layoutPanel = ui.querySelector(".se-layout");
 
   function notify(message, error = false) {
     status.textContent = message;
@@ -100,18 +113,22 @@
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
+  const container = element => element?.parentElement && layout.isContainer(element.parentElement) ? element.parentElement : null;
+  const isRoot = element => !!element?.matches(".page_cutout");
+
   function controls() {
     ui.querySelector('[data-action="undo"]').disabled = !undo.length;
     ui.querySelector('[data-action="redo"]').disabled = !redo.length;
     ui.querySelector('[data-action="save"]').disabled = saving;
     ui.querySelector('[data-action="saveas"]').disabled = saving;
     ui.querySelector('[data-action="download"]').disabled = saving;
-    const movable = selected && zones.includes(selected.parentElement) && !placed(selected);
-    for (const action of ["up", "down", "duplicate", "move"]) {
+    const movable = !!container(selected);
+    for (const action of ["up", "down", "left", "right", "duplicate", "move"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable;
     }
-    ui.querySelector('[data-action="remove"]').disabled = !selected;
-    ui.querySelector('[data-action="parent"]').disabled = !selected?.parentElement.closest(blockSelector);
+    ui.querySelector('[data-action="remove"]').disabled = !movable;
+    ui.querySelector('[data-action="parent"]').disabled = !movable;
+    ui.querySelector(".se-convert").hidden = !roots().some(root => !layout.isContainer(root));
     positionHandle();
   }
 
@@ -126,72 +143,54 @@
   function change(action) {
     finishText();
     const before = snapshot();
-    action();
+    try {
+      action();
+    } catch (error) {
+      restore(before, selected);
+      throw error;
+    }
     record(before);
   }
 
-  function restore(state) {
+  // Path of child indexes, so the selection survives undo/redo and failed changes.
+  function path(element) {
+    const steps = [];
+    for (let node = element; node && !node.matches(".page"); node = node.parentElement) {
+      steps.unshift(Array.from(node.parentElement.children).indexOf(node));
+    }
+    return [pages().indexOf(element.closest(".page")), ...steps];
+  }
+
+  function find(steps) {
+    let node = pages()[steps[0]];
+    for (const step of steps.slice(1)) node = node?.children[step];
+    return node || null;
+  }
+
+  function restore(state, keep = null) {
+    const where = keep?.isConnected ? path(keep) : null;
     select(null);
     pages().forEach((page, index) => {
       const template = document.createElement("template");
       template.innerHTML = state[index];
       page.replaceWith(template.content.firstElementChild);
     });
+    if (where) select(find(where));
     refresh();
     notify(dirty() ? "Unsaved changes" : "No unsaved changes");
   }
 
-  function placed(element) {
-    const style = getComputedStyle(element);
-    return ["gridRowStart", "gridRowEnd", "gridColumnStart", "gridColumnEnd"].some(key =>
-      style[key] !== "auto"
-    ) || style.position === "absolute" || style.position === "fixed";
-  }
-
-  function children(zone) {
-    return Array.from(zone.children).filter(child => child.matches(blockSelector));
-  }
-
-  function kind(block) {
-    if (block.matches(".spell_line")) return "spell";
-    if (block.matches(".weapon_line")) return "weapon";
-    if (block.matches(".statbox")) return "stat";
-    if (block.matches("inventory-section,inventory-line")) return "inventory";
-    return "block";
-  }
-
-  function zoneKind(zone) {
-    const blocks = children(zone);
-    if (blocks.length && blocks.every(block => kind(block) === "spell")) return "spell";
-    if (blocks.length && blocks.every(block => kind(block) === "weapon")) return "weapon";
-    if (blocks.length && blocks.every(block => kind(block) === "stat")) return "stat";
-    return zone.getAttribute("data-sheet-zone") || "block";
-  }
-
-  function compatible(block, zone) {
-    const targetKind = zoneKind(zone);
-    return targetKind === "block"
-      ? !["spell", "weapon", "stat"].includes(kind(block))
-      : kind(block) === targetKind;
-  }
-
-  function findZones() {
-    const candidates = new Set(document.querySelectorAll(`.page ${layoutSelector.split(",").join(",.page ")}`));
-    for (const row of document.querySelectorAll(".page .weapon_line,.page .spell_line")) candidates.add(row.parentElement);
-    return Array.from(candidates).filter(zone => {
-      if (zone.closest("inventory-section,inventory-line,.hpbox,.namebanner,.statbox")) return false;
-      const blocks = children(zone);
-      if (blocks.some(placed)) return false;
-      const columns = getComputedStyle(zone).gridTemplateColumns.split(/\s+/).filter(Boolean);
-      const rowGroup = ["spell", "weapon"].includes(zoneKind(zone));
-      if (columns.length > 1 && !rowGroup) return false;
-      if (!blocks.length && !zone.matches("grid-container,column-container,.column") && !zone.hasAttribute("data-sheet-zone")) return false;
-      if (zone.querySelector(":scope > .namebanner")) return false;
-      return true;
-    });
+  // The innermost element that is laid out by a container, or the page itself.
+  function selectable(node) {
+    for (let element = node; element && !element.matches(".page"); element = element.parentElement) {
+      if (isRoot(element)) return element;
+      if (container(element) && layout.items(element.parentElement).includes(element)) return element;
+    }
+    return node?.closest(".page")?.querySelector(".page_cutout") || null;
   }
 
   function name(block) {
+    if (isRoot(block)) return `Page ${pages().indexOf(block.closest(".page")) + 1}`;
     let heading = block.querySelector(".boxLabelInside,boxlabel-inside,.banner,.header");
     if (!heading && block.matches("inventory-section,inventory-line")) {
       heading = block.parentElement?.querySelector(":scope > .boxLabelInside, :scope > boxlabel-inside");
@@ -199,47 +198,62 @@
       return `Inventory: ${(block.getAttribute("header") || "section").replaceAll("_", " ")}`.slice(0, 65);
     }
     const classes = Array.from(block.classList).filter(cls => !cls.startsWith("se-")).join(" ");
-    return (heading?.textContent.trim() || classes || block.tagName.toLowerCase()).slice(0, 65);
+    const kind = layout.isContainer(block) ? (layout.mode(block) === "grid" ? "Grid: " : "Column: ") : "";
+    return (kind + (heading?.textContent.trim() || classes || block.tagName.toLowerCase())).slice(0, 65);
   }
 
   function zoneName(zone) {
     const pageNumber = pages().indexOf(zone.closest(".page")) + 1;
-    return `Page ${pageNumber}: ${name(zone)} (${zones.indexOf(zone) + 1})`;
+    return isRoot(zone) ? `Page ${pageNumber}` : `Page ${pageNumber}: ${name(zone)} (${zones.indexOf(zone) + 1})`;
   }
 
   function refresh() {
     document.querySelectorAll(".se-empty").forEach(node => node.classList.remove("se-empty"));
-    zones = findZones();
+    zones = Array.from(document.querySelectorAll(".page [data-layout]"));
     const previous = destination.value;
     destination.replaceChildren(...zones.map((zone, index) => {
       const option = document.createElement("option");
       option.value = index;
       option.textContent = zoneName(zone);
-      if (editing && !children(zone).length) zone.classList.add("se-empty");
+      if (editing && !layout.items(zone).length) zone.classList.add("se-empty");
       return option;
     }));
-    if (selected && zones.includes(selected.parentElement)) destination.value = zones.indexOf(selected.parentElement);
-    else if (previous !== "" && zones[Number(previous)]) destination.value = previous;
+    if (previous !== "" && zones[Number(previous)]) destination.value = previous;
     if (selected && !selected.isConnected) select(null);
     controls();
+    showLayout();
     checkOverflow();
   }
 
   function positionHandle() {
-    handle.hidden = !editing || !selected || !zones.includes(selected.parentElement) || placed(selected);
-    if (handle.hidden) return;
+    const movable = editing && !!container(selected) && !resize;
+    handle.hidden = !movable;
+    edges.forEach(edge => {
+      const stack = layout.mode(container(selected) || document.body) === "stack";
+      edge.hidden = !movable || (stack && edge.dataset.edge !== "e");
+    });
+    if (!movable) return;
     const rect = selected.getBoundingClientRect();
     handle.style.left = `${Math.max(0, rect.left)}px`;
     handle.style.top = `${Math.max(58, rect.top - 27)}px`;
+    for (const edge of edges) {
+      const vertical = ["e", "w"].includes(edge.dataset.edge);
+      edge.style.left = `${edge.dataset.edge === "e" ? rect.right - 4 : rect.left - (vertical ? 4 : 0)}px`;
+      edge.style.top = `${edge.dataset.edge === "s" ? rect.bottom - 4 : rect.top - (vertical ? 0 : 4)}px`;
+      edge.style.width = vertical ? "8px" : `${rect.width}px`;
+      edge.style.height = vertical ? `${rect.height}px` : "8px";
+    }
   }
 
   function select(block) {
     selected?.classList.remove("se-selected");
     selected = block;
     if (selected && editing) selected.classList.add("se-selected");
-    ui.querySelector(".se-selection").textContent = selected ? name(selected) : "Click a block to select it.";
-    if (selected && zones.includes(selected.parentElement)) destination.value = zones.indexOf(selected.parentElement);
+    ui.querySelector(".se-selection").textContent = selected ? name(selected) : "Click a block or container to select it.";
+    const target = layout.isContainer(selected) ? selected : container(selected);
+    if (target && zones.includes(target)) destination.value = zones.indexOf(target);
     controls();
+    showLayout();
     showInventory();
   }
 
@@ -260,23 +274,182 @@
     apply();
   }
 
-  function move(block, zone, before = null) {
-    if (!zone || !zones.includes(zone) || block.contains(zone) || !compatible(block, zone)) {
-      throw new Error("Choose a compatible column or row group; this drop would break the layout.");
-    }
-    if (block.isConnected && (!zones.includes(block.parentElement) || placed(block))) {
-      throw new Error("This block has a fixed grid position. Move its nested content instead.");
-    }
-    if (before === block) return;
+  // Size of a block in the target container's cells, keeping its current rendered size where possible.
+  function cellsFor(block, zone) {
+    const { cols, rows } = layout.size(zone);
+    if (!block.isConnected) return { w: 1, h: layout.mode(zone) === "grid" ? rows : 1 };
+    const xs = layout.lines(zone, "x");
+    const ys = layout.lines(zone, "y");
+    const rect = block.getBoundingClientRect();
+    const w = Math.round(rect.width / ((xs[xs.length - 1] - xs[0]) / cols)) || 1;
+    const h = layout.mode(zone) === "grid" ? Math.round(rect.height / ((ys[ys.length - 1] - ys[0]) / rows)) || 1 : 1;
+    return { w: Math.max(1, Math.min(cols, w)), h: Math.max(1, Math.min(rows, h)) };
+  }
+
+  // Largest area of at most the wanted size that starts in the given cell and is free.
+  function spotAt(zone, cell, want, except) {
+    if (!layout.fits(zone, { ...cell, w: 1, h: 1 }, except)) return null;
+    const spot = { ...cell, w: 1, h: 1 };
+    while (spot.w < want.w && layout.fits(zone, { ...spot, w: spot.w + 1 }, except)) spot.w++;
+    while (spot.h < want.h && layout.fits(zone, { ...spot, h: spot.h + 1 }, except)) spot.h++;
+    return spot;
+  }
+
+  // Put a block into a container: in a grid at a free cell, in a stack before another child.
+  function move(block, zone, target = {}) {
+    if (!zone || !layout.isContainer(zone) || block.contains(zone)) throw new Error("Choose a container that is not inside this block.");
     const oldParent = block.parentElement;
-    const targetKind = zoneKind(zone);
-    const oldKind = oldParent ? zoneKind(oldParent) : null;
-    zone.insertBefore(block, before);
-    zone.setAttribute("data-sheet-zone", targetKind);
-    if (oldParent) oldParent.setAttribute("data-sheet-zone", oldKind);
-    reconcile(oldParent);
+    const except = [block];
+    if (layout.mode(zone) === "grid") {
+      const want = target.size || cellsFor(block, zone);
+      const spot = target.cell ? spotAt(zone, target.cell, want, except) : layout.freeSpot(zone, want.w, want.h, except);
+      if (!spot) throw new Error("There is no free cell there. Resize or remove blocks, or give the container more divisions.");
+      zone.appendChild(block);
+      layout.setPlace(block, zone, spot);
+    } else {
+      if (target.before === block) return;
+      zone.insertBefore(block, target.before || null);
+      layout.setPlace(block, zone, { x: 1, y: 1, w: target.size?.w || cellsFor(block, zone).w, h: 1 });
+    }
+    if (oldParent && oldParent !== zone) reconcile(oldParent);
     reconcile(zone);
     select(block);
+  }
+
+  // Number fields for the selection's place in its container and, for containers, their divisions.
+  function showLayout() {
+    layoutPanel.replaceChildren();
+    if (!editing || !selected) return;
+    const parent = container(selected);
+    const grid = parent && layout.mode(parent) === "grid";
+    const field = (text, value, max) => {
+      const label = document.createElement("label");
+      label.className = "se-number";
+      label.append(text);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "1";
+      input.max = String(max);
+      input.value = value;
+      label.appendChild(input);
+      return [label, input];
+    };
+    if (parent) {
+      const { cols, rows } = layout.size(parent);
+      const value = layout.place(selected);
+      const heading = document.createElement("h2");
+      heading.textContent = grid ? `Place in its grid (${cols} × ${rows})` : `Width in its column (${cols} parts)`;
+      const row = document.createElement("div");
+      row.className = "se-fields";
+      const inputs = {};
+      const names = grid ? [["x", "Column", cols], ["w", "Width", cols], ["y", "Row", rows], ["h", "Height", rows]] : [["w", "Width", cols]];
+      for (const [key, text, max] of names) {
+        const [label, input] = field(text, value[key], max);
+        inputs[key] = input;
+        row.appendChild(label);
+        input.addEventListener("change", () => guarded(() => change(() => {
+          const next = { ...value, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)])) };
+          if (!Object.values(next).every(Number.isInteger) || !layout.fits(parent, next, [selected])) {
+            throw new Error("That place is outside the container or overlaps another block.");
+          }
+          layout.setPlace(selected, parent, next);
+        })));
+      }
+      layoutPanel.append(heading, row);
+    }
+    if (layout.isContainer(selected)) {
+      const { cols, rows } = layout.size(selected);
+      const fit = layout.mode(selected) === "stack";
+      const heading = document.createElement("h2");
+      heading.textContent = "Divisions of this container";
+      const row = document.createElement("div");
+      row.className = "se-fields";
+      const [colLabel, colInput] = field("Columns", cols, 24);
+      const [rowLabel, rowInput] = field("Rows", rows, 48);
+      rowInput.disabled = fit;
+      const fitLabel = document.createElement("label");
+      const fitInput = document.createElement("input");
+      fitInput.type = "checkbox";
+      fitInput.checked = fit;
+      fitLabel.append(fitInput, " Fit content height (no fixed rows)");
+      row.append(colLabel, rowLabel);
+      const apply = () => guarded(() => change(() => {
+        const nextCols = Number(colInput.value);
+        const nextRows = Number(rowInput.value);
+        if (!Number.isInteger(nextCols) || nextCols < 1 || nextCols > 24 || !Number.isInteger(nextRows) || nextRows < 1 || nextRows > 48) {
+          throw new Error("Use 1 to 24 columns and 1 to 48 rows.");
+        }
+        layout.rescale(selected, nextCols, fit ? 1 : nextRows);
+      }));
+      colInput.addEventListener("change", apply);
+      rowInput.addEventListener("change", apply);
+      fitInput.addEventListener("change", () => guarded(() => change(() => {
+        if (fitInput.checked) layout.toStack(selected);
+        else layout.toGrid(selected);
+      })));
+      layoutPanel.append(heading, row);
+      if (!isRoot(selected)) layoutPanel.appendChild(fitLabel);
+    }
+  }
+
+  // Edge dragging snaps to the parent's division lines; the change is applied on release.
+  edges.forEach(edge => edge.addEventListener("pointerdown", event => {
+    const parent = container(selected);
+    if (!parent || event.button !== 0) return;
+    event.preventDefault();
+    finishText();
+    edge.setPointerCapture(event.pointerId);
+    resize = { edge: edge.dataset.edge, parent, start: layout.place(selected), value: layout.place(selected) };
+    positionHandle();
+    showPreview();
+  }));
+  ui.addEventListener("pointermove", event => {
+    if (!resize) return;
+    const { edge, parent, start } = resize;
+    const value = { ...start };
+    if (edge === "e" || edge === "w") {
+      const line = layout.nearest(layout.lines(parent, "x"), event.clientX);
+      if (edge === "e") value.w = line - start.x + 1;
+      else { value.x = line + 1; value.w = start.x + start.w - value.x; }
+    } else {
+      const line = layout.nearest(layout.lines(parent, "y"), event.clientY);
+      if (edge === "s") value.h = line - start.y + 1;
+      else { value.y = line + 1; value.h = start.y + start.h - value.y; }
+    }
+    resize.value = value;
+    showPreview();
+  });
+  ui.addEventListener("pointerup", () => {
+    if (!resize) return;
+    const { parent, value, start } = resize;
+    resize = null;
+    preview.hidden = true;
+    guarded(() => {
+      if (["x", "y", "w", "h"].every(key => value[key] === start[key])) return;
+      if (!layout.fits(parent, value, [selected])) throw new Error("That size would leave the container or cover another block.");
+      change(() => layout.setPlace(selected, parent, value));
+    });
+    positionHandle();
+  });
+
+  function showPreview() {
+    const { parent, value } = resize;
+    const xs = layout.lines(parent, "x");
+    const ys = layout.lines(parent, "y");
+    const rect = selected.getBoundingClientRect();
+    const valid = layout.fits(parent, value, [selected]);
+    const left = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1))];
+    const right = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1 + value.w))];
+    const grid = layout.mode(parent) === "grid";
+    const top = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1))] : rect.top;
+    const bottom = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1 + value.h))] : rect.bottom;
+    Object.assign(preview.style, {
+      left: `${Math.min(left, right)}px`, top: `${Math.min(top, bottom)}px`,
+      width: `${Math.abs(right - left)}px`, height: `${Math.abs(bottom - top)}px`
+    });
+    preview.classList.toggle("se-invalid", !valid);
+    preview.textContent = grid ? `${value.w} × ${value.h}` : `${value.w} / ${layout.size(parent).cols}`;
+    preview.hidden = false;
   }
 
   function scriptType(script) {
@@ -328,11 +501,24 @@
     return block;
   }
 
+  // Where clicked palette entries go: the selected container, or the container of the selected block.
+  function insertionTarget() {
+    if (layout.isContainer(selected)) return { zone: selected };
+    const zone = container(selected);
+    if (zone) return { zone, before: selected.nextElementSibling };
+    const root = roots().find(layout.isContainer);
+    if (!root) throw new Error("Convert the layout first.");
+    return { zone: root };
+  }
+
   for (const [index, template] of window.SheetEditorTemplates.entries()) {
     const button = document.createElement("button");
     button.textContent = template.name;
     button.draggable = true;
-    button.addEventListener("click", () => guarded(() => change(() => move(newBlock(index), zones[Number(destination.value)]))));
+    button.addEventListener("click", () => guarded(() => change(() => {
+      const { zone, before } = insertionTarget();
+      move(newBlock(index), zone, { before });
+    })));
     button.addEventListener("dragstart", event => {
       finishText();
       drag = { palette: index };
@@ -344,47 +530,82 @@
 
   handle.addEventListener("dragstart", event => {
     finishText();
-    drag = { block: selected };
+    drag = { block: selected, size: null };
     event.dataTransfer.setData("text/plain", name(selected));
     event.dataTransfer.effectAllowed = "move";
   });
+
+  function dropTarget(event, block) {
+    let zone = event.target.closest?.(".page [data-layout]");
+    while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
+    if (!zone) return null;
+    if (layout.mode(zone) === "grid") {
+      const want = block ? cellsFor(block, zone) : { w: 1, h: layout.size(zone).rows };
+      const cell = layout.cellAt(zone, event.clientX, event.clientY);
+      const spot = spotAt(zone, cell, want, block ? [block] : []);
+      return { zone, cell, size: want, spot };
+    }
+    const before = layout.items(zone).filter(child => child !== block).find(child => {
+      const rect = child.getBoundingClientRect();
+      return event.clientY < rect.top || (event.clientY < rect.bottom && event.clientX < rect.left + rect.width / 2);
+    }) || null;
+    return { zone, before, size: block ? cellsFor(block, zone) : null };
+  }
+
   document.addEventListener("dragover", event => {
     if (!editing || !drag) return;
     clearDrop();
-    const block = drag.block || newBlock(drag.palette);
-    const zone = zones.filter(zone =>
-      zone.contains(event.target) && !block.contains(zone) && compatible(block, zone)
-    ).sort((a, b) => a.contains(b) ? 1 : b.contains(a) ? -1 : 0)[0];
-    if (!zone) return;
-    const before = children(zone).find(child => {
-      const rect = child.getBoundingClientRect();
-      return event.clientY < rect.top + rect.height / 2;
-    }) || null;
+    const target = dropTarget(event, drag.block);
+    if (!target) return;
     event.preventDefault();
-    drop = { zone, before };
-    zone.classList.add("se-destination");
-    const rect = (before || zone).getBoundingClientRect();
+    drop = target;
+    target.zone.classList.add("se-destination");
+    if (layout.mode(target.zone) === "grid") {
+      const xs = layout.lines(target.zone, "x");
+      const ys = layout.lines(target.zone, "y");
+      const spot = target.spot || { ...target.cell, w: 1, h: 1 };
+      Object.assign(preview.style, {
+        left: `${xs[spot.x - 1]}px`, top: `${ys[spot.y - 1]}px`,
+        width: `${xs[spot.x - 1 + spot.w] - xs[spot.x - 1]}px`, height: `${ys[spot.y - 1 + spot.h] - ys[spot.y - 1]}px`
+      });
+      preview.classList.toggle("se-invalid", !target.spot);
+      preview.textContent = target.spot ? `${spot.w} × ${spot.h}` : "Occupied";
+      preview.hidden = false;
+      return;
+    }
+    const rect = (target.before || target.zone).getBoundingClientRect();
     marker.hidden = false;
     marker.style.left = `${rect.left}px`;
-    marker.style.top = `${before ? rect.top : rect.bottom}px`;
+    marker.style.top = `${target.before ? rect.top : rect.bottom}px`;
     marker.style.width = `${rect.width}px`;
   });
   document.addEventListener("drop", event => {
     if (event.target.closest("[data-se-text]")) {
       event.preventDefault();
-      notify("Paste plain text to edit this field; drop blocks into a column instead.", true);
+      notify("Paste plain text to edit this field; drop blocks onto a container instead.", true);
       return;
     }
     if (!editing || !drag) return;
     event.preventDefault();
-    if (drop) guarded(() => change(() => move(drag.block || newBlock(drag.palette), drop.zone, drop.before)));
-    else notify("Drop on a compatible column or row group.", true);
+    const target = drop;
+    const block = drag.block;
+    const palette = drag.palette;
     drag = null;
     clearDrop();
+    if (!target) { notify("Drop on a page or container.", true); return; }
+    guarded(() => {
+      if (layout.mode(target.zone) === "grid" && !target.spot) throw new Error("That cell is already used. Drop on an empty cell.");
+      change(() => move(block || newBlock(palette), target.zone, {
+        cell: target.spot && { x: target.spot.x, y: target.spot.y },
+        size: target.spot ? { w: target.spot.w, h: target.spot.h } : target.size,
+        before: target.before
+      }));
+    });
   });
   function clearDrop() {
     document.querySelectorAll(".se-destination").forEach(zone => zone.classList.remove("se-destination"));
     marker.hidden = true;
+    if (!resize) preview.hidden = true;
     drop = null;
   }
   document.addEventListener("dragend", () => { drag = null; clearDrop(); });
@@ -401,7 +622,8 @@
   document.addEventListener("click", event => {
     if (!editing || event.composedPath().includes(ui)) return;
     if (!event.target.closest("[data-se-text]")) finishText();
-    select(event.target.closest(blockSelector));
+    if (event.target.closest("[data-se-text]")) return;
+    select(event.target.closest(".page") ? selectable(event.target) : null);
   });
   document.addEventListener("dblclick", event => {
     if (!editing || event.composedPath().includes(ui)) return;
@@ -617,9 +839,14 @@
       });
       return overflow ? [index + 1] : [];
     });
-    ui.querySelector(".se-overflow").textContent = overflowing.length
+    const clipped = Array.from(document.querySelectorAll('.page [data-layout="grid"] > *')).filter(child =>
+      layout.items(child.parentElement).includes(child) && child.scrollHeight > child.clientHeight + 2 &&
+      getComputedStyle(child).overflowY === "visible"
+    );
+    ui.querySelector(".se-overflow").textContent = (overflowing.length
       ? `Content exceeds the print area on page(s) ${overflowing.join(", ")}. Move or remove blocks before printing.`
-      : "Content fits within the existing page boundaries.";
+      : "Content fits within the existing page boundaries.") +
+      (clipped.length ? ` Taller than their cells: ${clipped.slice(0, 4).map(name).join("; ")}${clipped.length > 4 ? "…" : ""}.` : "");
   }
 
   function serialize() {
@@ -761,27 +988,54 @@
         case "save": void saveFile(); break;
         case "saveas": void saveFile(true); break;
         case "download": download(); break;
-        case "undo": if (undo.length) { redo.push(snapshot()); restore(undo.pop()); } break;
-        case "redo": if (redo.length) { undo.push(snapshot()); restore(redo.pop()); } break;
-        case "parent": select(selected?.parentElement.closest(blockSelector) || null); break;
-        case "remove": if (selected) change(() => {
+        case "undo": if (undo.length) { redo.push(snapshot()); restore(undo.pop(), selected); } break;
+        case "redo": if (redo.length) { undo.push(snapshot()); restore(redo.pop(), selected); } break;
+        case "convert": change(() => {
+          const problems = roots().filter(root => !layout.isContainer(root))
+            .flatMap(root => layout.convertPage(root).problems);
+          select(null);
+          if (problems.length) notify(`Converted; ${problems.length} container(s) kept their old layout.`, true);
+        }); break;
+        case "parent": select(selectable(container(selected)) || null); break;
+        case "remove": if (container(selected)) change(() => {
           const parent = selected.parentElement;
-          parent.setAttribute("data-sheet-zone", zoneKind(parent));
           selected.remove();
           reconcile(parent);
-          select(null);
+          select(parent);
         }); break;
-        case "duplicate": if (selected) change(() => move(duplicate(selected), selected.parentElement, selected.nextElementSibling)); break;
+        case "duplicate": if (container(selected)) change(() => {
+          const parent = container(selected);
+          const value = layout.place(selected);
+          const copy = duplicate(selected);
+          if (layout.mode(parent) === "grid") {
+            const spot = layout.freeSpot(parent, value.w, value.h);
+            if (!spot) throw new Error("There is no free cell for a copy. Make room or add divisions first.");
+            parent.appendChild(copy);
+            layout.setPlace(copy, parent, spot);
+          } else {
+            parent.insertBefore(copy, selected.nextElementSibling);
+            layout.setPlace(copy, parent, value);
+          }
+          reconcile(parent);
+          select(copy);
+        }); break;
         case "move": if (selected) change(() => move(selected, zones[Number(destination.value)])); break;
-        case "up": if (selected) change(() => {
-          const siblings = children(selected.parentElement);
+        case "up": case "down": case "left": case "right": if (container(selected)) change(() => {
+          const parent = container(selected);
+          const forward = action === "down" || action === "right";
+          if (layout.mode(parent) === "grid") {
+            const value = layout.place(selected);
+            const key = action === "up" || action === "down" ? "y" : "x";
+            value[key] += forward ? 1 : -1;
+            if (!layout.fits(parent, value, [selected])) throw new Error("No free cell in that direction.");
+            layout.setPlace(selected, parent, value);
+            return;
+          }
+          const siblings = layout.items(parent);
           const index = siblings.indexOf(selected);
-          if (index > 0) move(selected, selected.parentElement, siblings[index - 1]);
-        }); break;
-        case "down": if (selected) change(() => {
-          const siblings = children(selected.parentElement);
-          const index = siblings.indexOf(selected);
-          if (index < siblings.length - 1) move(selected, selected.parentElement, siblings[index + 1].nextElementSibling);
+          if (!forward && index > 0) parent.insertBefore(selected, siblings[index - 1]);
+          if (forward && index < siblings.length - 1) parent.insertBefore(selected, siblings[index + 1].nextElementSibling);
+          reconcile(parent);
         }); break;
       }
     });
@@ -792,5 +1046,6 @@
     finishText();
     if (dirty()) { event.preventDefault(); event.returnValue = ""; }
   });
+  window.SheetEditor = { serialize };
   refresh();
 })();

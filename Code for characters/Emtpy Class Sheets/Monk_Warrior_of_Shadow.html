@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
   <base href="about:blank">
@@ -18,6 +16,44 @@
     }
     tryRoot();
   </script>  <script src="scripts/styles.js"></script>
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Monk Warrior of Shadow</title>
@@ -43,67 +79,44 @@
 
   <div class="page">
 
-  	<div class=page_cutout
-			style="
-			width: 20.2cm; 
-			height: 28.9cm;
-			display: grid;
-			grid-template-columns: 1fr 1fr 1fr;
-			grid-template-rows: 23mm repeat(5, max-content);
-			grid-auto-flow: column;
-		">
+  	<div class="page_cutout" style="width: 20.2cm; height: 28.9cm; display: grid; --cols: 3; --rows: 16;" data-layout="grid">
 
 			<!-- This is a box with the size of A4 -->
 
 			<!-- NAMEBOX -->
-			<grid-container style="
-				grid-row: 1;
-				grid-column: 1/3;
-				grid-template-columns: max-content max-content;
-			">
-				<div class=namebanner style="grid-column: 1; grid-row: 1; margin: 0 0.4cm">
-					<div class=name></div>
-					<div class=level></div>
-					<div class=box style="
+			<grid-container style="--x: 1; --y: 1; --w: 2; --h: 1; --cols: 23;" data-layout="stack">
+				<div class="namebanner" style="margin: 0px 0.4cm; --w: 23;">
+					<div class="name"></div>
+					<div class="level"></div>
+					<div class="box" style="
 							grid-template-columns: repeat(3, 1fr);
 							grid-template-rows: repeat(2, 1fr);
 						">
-							<div class=text_lines>Race</div>
-							<div class=text_lines>Height</div>
-							<div class=text_lines>Weight</div>
-							<div class=text_lines>Class</div>
-							<div class=text_lines>Subclass</div>
-							<div class=text_lines>Alignment</div>
+							<div class="text_lines">Race</div>
+							<div class="text_lines">Height</div>
+							<div class="text_lines">Weight</div>
+							<div class="text_lines">Class</div>
+							<div class="text_lines">Subclass</div>
+							<div class="text_lines">Alignment</div>
 					</div>
 				</div>
 			</grid-container>
 
 
 			<!-- Column 1 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 1;
-			">
+			<grid-container style="--x: 1; --y: 2; --w: 1; --h: 15; --cols: 1;" data-layout="stack">
 
 				<!-- SPELL ATTACK BONUS, PACT SLOT LEVEL, INSPIRATION, SPELLSAVE -->
-				<div style="
-					/*grid-column: 1; grid-row: 2;*/
-					display: grid;
-					grid-template-columns: repeat(2, 1fr);
-					grid-template-rows: repeat(2, max-content);
-					align-content: start;
-					grid-column-gap: 1mm;
-					grid-row-gap: 0.5mm;
-					">
+				<div style="display: grid; align-content: start; gap: 0.5mm 1mm; --cols: 2;" data-layout="stack">
 
-					<div class=skill_banner>
-						<div class=banner><p>Proficiency bonus</p></div>
-						<img class=tag1 src="elements/smallbox_1.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Proficiency bonus</p></div>
+						<img class="tag1" src="elements/smallbox_1.png">
 					</div>
 
-					<div class=skill_banner>
-						<div class=banner><p>Inspiration</p></div>
-						<img class=tag2 src="elements/smallbox_2.png">
+					<div class="skill_banner">
+						<div class="banner"><p>Inspiration</p></div>
+						<img class="tag2" src="elements/smallbox_2.png">
 					</div>
 
 					<!-- <div class=skill_banner>
@@ -118,9 +131,9 @@
 				</div>
 
 				<!-- STATS AND SKILLS -->
-				<div class=shadowbox>
+				<div class="shadowbox" data-layout="stack" style="--cols: 1;">
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Strength</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Strength Saving Throw</dt>
@@ -128,7 +141,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Dexterity</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Dexterity Saving Throw</dt>
@@ -138,14 +151,14 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Constitution</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Constitution Saving Throw</dt>
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Intelligence</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Intelligence Saving Throw</dt>
@@ -157,7 +170,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Wisdom</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Wisdom Saving Throw</dt>
@@ -169,7 +182,7 @@
 						</dl>
 					</div>
 
-					<div class=statbox>
+					<div class="statbox">
 						<div class="boxLabelInside"><b>Charisma</b></div>
 						<dl class="skills">
 							<dt class="savingThrowProf">Charisma Saving Throw</dt>
@@ -182,31 +195,28 @@
 				</div>
 
 				<!-- RACE AND BACKGROUND -->
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Race and Background</div>
+					<div class="boxLabelInside">Race and Background</div>
 
-					<div class=textbox_stacked_top>
-						<div class=boxLabelInside>Tools and Languages<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_top">
+						<div class="boxLabelInside">Tools and Languages<hr></div>
+						<div class="text">
 
 
 
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Weapons and Armour<hr></div>
-						<div class=text><center>Simple weapons and Martial weapons that have the Light property</center>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Weapons and Armour<hr></div>
+						<div class="text"><center>Simple weapons and Martial weapons that have the Light property</center>
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Racial Features<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Racial Features<hr></div>
+						<div class="text">
 							
 							
 
@@ -222,9 +232,9 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>Starter feat<hr></div>
-						<div class=text>
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">Starter feat<hr></div>
+						<div class="text">
 							
 
 
@@ -238,12 +248,7 @@
 
 
 			<!-- Column 2 -->
-			<grid-container style="
-				grid-row: 2;
-				grid-column: 2;
-
-				grid-row-gap: 1mm;
-			">
+			<grid-container style="row-gap: 1mm; --x: 2; --y: 2; --w: 1; --h: 15; --cols: 1;" data-layout="stack">
 
 				<!-- SPELLSLOTS ->
 				<div class=textbox_big
@@ -310,117 +315,112 @@
 				</div><!-- -->
 
 				<!-- AC HITPOINTS INITIATIVE SPEED -->
-				<div class=shadowbox 
-					style="
+				<div class="shadowbox" style="
 						grid-template-columns: repeat(3, max-content);
 						grid-template-rows: repeat(4, 1fr);
 						grid-auto-flow: column;
 					">
 
 					<div class="textbox_paper hpbox" style="grid-column: 1/3; grid-row: 1/3;">
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Maximum hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Current hitpoints</div>
 						</div>
 
-						<div class=simplebox>
+						<div class="simplebox">
 							<div class="boxLabelOutside">Temporary hitpoints</div>
 						</div>
 
-						<div class=levelup_hp style="grid-column: 1/-1; grid-row: 2;">
-							<div class=boxLabelOutside style="grid-column: 1/-1">HP rolled at a level up</div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
-							<div class=simplebox></div>
+						<div class="levelup_hp" style="grid-column: 1/-1; grid-row: 2;">
+							<div class="boxLabelOutside" style="grid-column: 1/-1">HP rolled at a level up</div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
+							<div class="simplebox"></div>
 						</div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Focus Point</b></div>
-						<div class=simplebox><div class=boxLabelOutside>Max uses</div></div>
+						<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Monk DC</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Martial Die</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Uncanny Metabolism</b></div>
 					</div>
 
-					<div class=shieldbox>
+					<div class="shieldbox">
 						<div class="boxLabelInside"><b>AC</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Initiative</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b>Speed</b></div>
 					</div>
 
-					<div class=simplebox>
+					<div class="simplebox">
 						<div class="boxLabelInside"><b></b></div>
 					</div>
 				</div>
 
 				<!-- ATTACKS -->
-				<div class=textbox_big>
-					<div class=boxLabelInside><b>Attacks</b><hr></div>
-					<div style="
-						display: grid;
-						grid-template-columns: 1fr;
-						grid-row-gap: 0.5mm;
-						">
-						<div class=weapon_line_headers>
-							<div class=shaded_text>Weapon name</div>
-							<div class=shaded_text>Atk bonus</div>
-							<div class=shaded_text>Damage/type</div>
+				<div class="textbox_big" data-layout="stack" style="--cols: 1;">
+					<div class="boxLabelInside"><b>Attacks</b><hr></div>
+					<div style="display: grid; row-gap: 0.5mm; --cols: 1;" data-layout="stack">
+						<div class="weapon_line_headers">
+							<div class="shaded_text">Weapon name</div>
+							<div class="shaded_text">Atk bonus</div>
+							<div class="shaded_text">Damage/type</div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
-						<div class=weapon_line>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
-							<div class=text_notchedbox></div>
+						<div class="weapon_line">
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
+							<div class="text_notchedbox"></div>
 						</div>
 					</div>
 				</div><!---->
@@ -448,18 +448,15 @@
 					</script>
 				</div><!-- -->
 
-				<div class=shadowbox 
-				style="
-					grid-row-gap: 0.5mm;
-				">
+				<div class="shadowbox" style="row-gap: 0.5mm; --cols: 1;" data-layout="stack">
 
-					<div class=boxLabelInside>Class Features</div>
+					<div class="boxLabelInside">Class Features</div>
 
-					<div class=textbox_stacked_top>
-						<div class=boxLabelInside>Martial Arts<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>1</div>
-						<div class=text>Monk Weapons are: Simple Melee Weapons and Light Martial Melee Weapons
+					<div class="textbox_stacked_top">
+						<div class="boxLabelInside">Martial Arts<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">1</div>
+						<div class="text">Monk Weapons are: Simple Melee Weapons and Light Martial Melee Weapons
 						You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.
 						<b>Bonus Unarmed Strike.</b> You can make an Unarmed Strike as a Bonus Action.
 						<b>Martial Arts Die.</b> You can roll a <i>Martial Die</i> in place of the normal damage of your Unarmed Strike or Monk weapons. The value of the die changes as you gain levels.
@@ -467,38 +464,38 @@
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Unarmored Defense<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>1</div>
-						<div class=text>While you aren't wearing armor or wielding a Shield, your AC equals 10 plus your Dexterity and Wisdom modifiers.
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Unarmored Defense<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">1</div>
+						<div class="text">While you aren't wearing armor or wielding a Shield, your AC equals 10 plus your Dexterity and Wisdom modifiers.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Monk's Focus<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>2</div>
-						<div class=text>You can expend <i>Focus Points</i> to enhance or fuel certain Monk features. The number of points change as you gain levels and you regain used ones at the end of a Short or Long Rest. Some abilities that use Focus Points force a saving throw, the DC in that case is 8 + Wisdom Modifier + Proficiency Bonus. You start knowing three such features:
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Monk's Focus<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">2</div>
+						<div class="text">You can expend <i>Focus Points</i> to enhance or fuel certain Monk features. The number of points change as you gain levels and you regain used ones at the end of a Short or Long Rest. Some abilities that use Focus Points force a saving throw, the DC in that case is 8 + Wisdom Modifier + Proficiency Bonus. You start knowing three such features:
 						<b>Flurry of Blows.</b> You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.
 						<b>Patient Defense.</b> You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.
 						<b>Step of the Wind.</b> You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_middle>
-						<div class=boxLabelInside>Unarmored Movement<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>2</div>
-						<div class=text>Your speed increases by 10 feet while you aren't wearing armor or wielding a Shield. This bonus increases when you reach certain Monk levels, as shown on the Monk Features table.
+					<div class="textbox_stacked_middle">
+						<div class="boxLabelInside">Unarmored Movement<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">2</div>
+						<div class="text">Your speed increases by 10 feet while you aren't wearing armor or wielding a Shield. This bonus increases when you reach certain Monk levels, as shown on the Monk Features table.
 						</div>
 					</div>
 
-					<div class=textbox_stacked_bottom>
-						<div class=boxLabelInside>Uncanny Metabolism<hr></div>
-						<img class=leveltag src="elements/smallbox_4.png">
-						<div class=leveltag_text>2</div>
-						<div class=text>When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled. Once you use this feature, you can't use it again until you finish a Long Rest.
+					<div class="textbox_stacked_bottom">
+						<div class="boxLabelInside">Uncanny Metabolism<hr></div>
+						<img class="leveltag" src="elements/smallbox_4.png">
+						<div class="leveltag_text">2</div>
+						<div class="text">When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled. Once you use this feature, you can't use it again until you finish a Long Rest.
 						</div>
 					</div>
 				</div>
@@ -506,43 +503,38 @@
 
 
 			<!-- Column 3 -->
-			<div class=shadowbox 
-				style="
-					grid-row: 1;
-					grid-column: 3;
-					grid-row-gap: 0.5mm;
-				">
+			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 16; --cols: 1;" data-layout="stack">
 
-				<div class=boxLabelInside>Class Features</div>
+				<div class="boxLabelInside">Class Features</div>
 
 				
 
 				
 
-				<div class=textbox_stacked_top>
-					<div class=boxLabelInside>Deflect Attacks<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.
+				<div class="textbox_stacked_top">
+					<div class="boxLabelInside">Deflect Attacks<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text">When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.
 					If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Shadow Arts<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>3</div>
-					<div class=text><b>Darkness.</b> You can expend 1 Focus Point to cast the Darkness spell without spell components. You can see within the spell's area when you cast it with this feature. While the spell persists, you can move its area of Darkness to a space within 60 feet of yourself at the start of each of your turns.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Shadow Arts<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">3</div>
+					<div class="text"><b>Darkness.</b> You can expend 1 Focus Point to cast the Darkness spell without spell components. You can see within the spell's area when you cast it with this feature. While the spell persists, you can move its area of Darkness to a space within 60 feet of yourself at the start of each of your turns.
 					<b>Darkvision.</b> You gain Darkvision with a range of 60 feet. If you already have Darkvision, its range increases by 60 feet.
 					<b>Shadowy Figments.</b> You know the Minor Illusion spell. Wisdom is your spellcasting ability for it.	
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>‎<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>4</div>
-					<div class=text>
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">‎<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">4</div>
+					<div class="text">
 
 
 
@@ -553,70 +545,70 @@
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Extra Attack<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>5</div>
-					<div class=text>You can attack twice instead of once whenever you take the Attack action on your turn.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Extra Attack<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">5</div>
+					<div class="text">You can attack twice instead of once whenever you take the Attack action on your turn.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Stunning Strike<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>5</div>
-					<div class=text>Once per turn when you hit a creature with a Monk weapon or an Unarmed Strike, you can expend 1 Focus Point to attempt a stunning strike. The target must make a Constitution saving throw. On a failed save, the target has the Stunned condition until the start of your next turn. On a successful save, the target's Speed is halved until the start of your next turn, and the next attack roll made against the target before then has Advantage.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Stunning Strike<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">5</div>
+					<div class="text">Once per turn when you hit a creature with a Monk weapon or an Unarmed Strike, you can expend 1 Focus Point to attempt a stunning strike. The target must make a Constitution saving throw. On a failed save, the target has the Stunned condition until the start of your next turn. On a successful save, the target's Speed is halved until the start of your next turn, and the next attack roll made against the target before then has Advantage.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Empowered Strikes<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>6</div>
-					<div class=text>Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force damage or its normal damage type.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Empowered Strikes<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">6</div>
+					<div class="text">Whenever you deal damage with your Unarmed Strike, it can deal your choice of Force damage or its normal damage type.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Shadow Step<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>6</div>
-					<div class=text>While entirely within Dim Light or Darkness, you can use a Bonus Action to teleport up to 60 feet to an unoccupied space you can see that is also in Dim Light or Darkness. You then have Advantage on the next melee attack you make before the end of the current turn.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Shadow Step<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">6</div>
+					<div class="text">While entirely within Dim Light or Darkness, you can use a Bonus Action to teleport up to 60 feet to an unoccupied space you can see that is also in Dim Light or Darkness. You then have Advantage on the next melee attack you make before the end of the current turn.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Evasion<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>7</div>
-					<div class=text>When you're subjected to an effect that allows you to make a Dexterity saving throw to take only half damage and you are not Incapacitated, you instead take no damage if you succeed on the saving throw and only half damage if you fail.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Evasion<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">7</div>
+					<div class="text">When you're subjected to an effect that allows you to make a Dexterity saving throw to take only half damage and you are not Incapacitated, you instead take no damage if you succeed on the saving throw and only half damage if you fail.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Acrobatic Movement<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>9</div>
-					<div class=text>While you aren't wearing armor or wielding a Shield, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the movement.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Acrobatic Movement<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">9</div>
+					<div class="text">While you aren't wearing armor or wielding a Shield, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the movement.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_middle>
-					<div class=boxLabelInside>Heightened Focus<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>10</div>
-					<div class=text>Your Flurry of Blows, Patient Defense, and Step of the Wind gain the following benefits.
+				<div class="textbox_stacked_middle">
+					<div class="boxLabelInside">Heightened Focus<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">10</div>
+					<div class="text">Your Flurry of Blows, Patient Defense, and Step of the Wind gain the following benefits.
 					<b>Flurry of Blows.</b> You can expend 1 Focus Point to use Flurry of Blows and make three Unarmed Strikes with it instead of two.
 					<b>Patient Defense.</b> When you expend a Focus Point to use Patient Defense, you gain a number of Temporary Hit Points equal to two rolls of your Martial Arts die.
 					<b>Step of the Wind.</b> When you expend a Focus Point to use Step of the Wind, you can choose a willing creature within 5 feet of yourself that is Large or smaller. You move the creature with you until the end of your turn. The creature's movement doesn't provoke Opportunity Attacks.
 					</div>
 				</div>
 
-				<div class=textbox_stacked_bottom>
-					<div class=boxLabelInside>Self-Restoration<hr></div>
-					<img class=leveltag src="elements/smallbox_4.png">
-					<div class=leveltag_text>10</div>
-					<div class=text>Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn't give you levels of Exhaustion.
+				<div class="textbox_stacked_bottom">
+					<div class="boxLabelInside">Self-Restoration<hr></div>
+					<img class="leveltag" src="elements/smallbox_4.png">
+					<div class="leveltag_text">10</div>
+					<div class="text">Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn't give you levels of Exhaustion.
 					</div>
 				</div>
 			</div>
@@ -649,174 +641,8 @@
 
 
 
-	<script>
-		var all_inventory_sections = document.getElementsByTagName("inventory-section");
-
-		for (e of all_inventory_sections)
-		{
-			// console.log(e.getAttribute("content"));
-			const content_tokenized = e.hasAttribute("content") ? e.getAttribute("content").split("\n") : [];
-
-
-			const content_exclude_tokenized = e.hasAttribute("content_exclude") ? e.getAttribute("content_exclude").split("\n") : [];
-
-			const header_tokenized = e.hasAttribute("header") ? e.getAttribute("header").split("_") : [];
-			const parser_tokenized = e.hasAttribute("parser") ? e.getAttribute("parser").split("_") : [];
-
-			const emptyrows = e.hasAttribute("emptyrows") ? e.getAttribute("emptyrows") : 0;
-			const rowheight = e.hasAttribute("height") ? e.getAttribute("height") : "low";
-
-			// create the header
-			for (h of header_tokenized)
-			{
-				item = document.createElement("shaded-text");
-				item.innerHTML = h;
-				e.appendChild(item);
-			}
-
-			// set the column width and count
-			style_string = "";
-			for (h of header_tokenized)
-			{
-				switch (h)
-				{
-					case "ITEM": style_string += "1fr "; break;
-					case "PLACE": style_string += "minmax(15mm, max-content) "; break;
-					default: style_string += "minmax(7mm, max-content) "; break;
-				}					
-			}
-			e.style["grid-template-columns"] = style_string;
-
-
-			// set the row spacing according to height
-			switch (rowheight)
-			{
-				case "low":
-					e.style["grid-row-gap"] = "0.5mm";
-					break;
-				case "high":
-					e.style["grid-row-gap"] = "2mm";
-					break;
-			}
-			
-
-
-			// set the content
-			// ignore the first enter
-			for (var i=1; i < content_tokenized.length; i += parser_tokenized.length)
-			{
-				if (content_exclude_tokenized.includes(content_tokenized[i+parser_tokenized.indexOf("ITEM")]))
-					continue;
-
-
-				for (h of header_tokenized)
-				{
-					var item;
-					switch (h)
-					{
-						case "ATTUNED":
-							item = document.createElement("checkbox-circle");
-							break;
-
-						default:
-							item = document.createElement("text-underscore");
-							break;
-					}
-
-					if (parser_tokenized.includes(h))
-						item.innerHTML = content_tokenized[i+parser_tokenized.indexOf(h)];
-
-					e.appendChild(item);
-				}
-			}
-
-
-			for (var i=0; i < emptyrows; i++)
-			{
-				for (h of header_tokenized)
-				{
-					var item;
-					switch (h)
-					{
-						case "ATTUNED":
-							item = document.createElement("checkbox-circle");
-							break;
-
-						default:
-							item = document.createElement("text-underscore");
-							break;
-					}
-					e.appendChild(item);
-				}
-			}
-		}
+	
 
 
 
-
-
-		// get all inventory-line elements
-		var all_inventory_line_elements = document.getElementsByTagName("inventory-line");
-
-		for (e of all_inventory_line_elements)
-		{
-			// console.log(e.getAttribute("content"));
-
-			if (!e.hasAttribute("content"))
-				continue;
-
-			const content_tokenized = e.getAttribute("content").split("_");
-
-			// set the correct spacings for the type of inventory line
-			switch(content_tokenized.length)
-			{
-				case 3:
-					e.style["grid-template-columns"] = "10mm 1fr max-content";
-					break;
-
-				case 4:
-					e.style["grid-template-columns"] = "10mm 1fr 11mm 8mm";
-					break;
-
-				case 5:
-					e.style["grid-template-columns"] = "10mm 10mm 1fr 11mm 8mm";
-					break;
-
-				case 6:
-					e.style["grid-template-columns"] = "10mm 10mm 11mm 1fr 11mm 8mm";
-					break;
-			}
-
-
-			for (token of content_tokenized)
-			{
-				var element;
-				if (token.includes("<") && token.includes(">"))
-				{
-					// console.log(token);
-					switch (token) {
-						case "<checkbox-circle>":
-							element = document.createElement("checkbox-circle");
-							// console.log("added");
-							break;
-					}
-				}
-				else
-				{
-					if (e.getAttribute("header"))
-						element = document.createElement("shaded-text");
-					else
-						element = document.createElement("text-underscore");
-
-					element.innerHTML = token;
-				}
-				
-				// console.log(token);
-				e.appendChild(element);
-			}
-		}
-
-	</script>
-</body>
-
-</html>
+<script src="scripts/inventory_sections.js"></script></body></html>

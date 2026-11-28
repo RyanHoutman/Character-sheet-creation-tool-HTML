@@ -27,19 +27,40 @@ Click **Edit sheet** in the toolbar to open the editor; **Preview sheet** hides 
 The editor is loaded through the shared styles.js script, so existing complete sheets get it without individual HTML changes.
 Historical HTML fragments without that loader and a `.page` wrapper are not upgraded automatically.
 
-- Click a box to select it. **Select parent** selects the enclosing group instead of an individual nested feature.
-- Drag the selected block's blue **Drag block** handle to reorder it or move it between compatible existing columns/pages.
-  A blue insertion line indicates the drop location. Alternatively use **Move up**, **Move down**, or the **Destination** selector and **Move to destination**.
-- Drag a starter block from **Add a block**, or choose its destination and click its palette button.
-  The palette includes feature/text boxes, stats/skills, HP/AC, attacks, spell slots/rows, and inventory.
+- Click a box to select it. **Select parent** selects the enclosing container; the page itself is the outermost container.
+- Drag the selected block's blue **Drag block** handle to move it into another container or cell (also across pages).
+  A preview shows the target cell, or a blue insertion line in a fit-content column. Alternatively use **Up**/**Down**/**Left**/**Right**,
+  or the **Destination container** selector and **Move to destination**.
+- Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
+  The palette includes empty **Column (fits content)** and **Grid** containers, feature/text boxes, stats/skills, HP/AC,
+  attacks, spell slots/rows, and inventory.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
-  Fixed-position grid groups cannot be moved or duplicated; select their nested content instead.
-  Spell/attack rows stay in compatible row groups, and stacked feature borders adjust after reordering.
+  Stacked feature borders adjust after reordering.
+
+### Layout: containers, columns and fractions
+
+Every page is one container (.page_cutout). Containers hold blocks and other containers, to any depth, and come in two kinds:
+
+- **Grid** (data-layout="grid"): divided into --cols × --rows equal cells. Each child sits at column --x, row --y
+  and spans --w columns and --h rows, so it always takes an integer fraction of its parent (e.g. 1 of 3 columns, 2 of 3, all 12 rows).
+- **Column that fits its content** (data-layout="stack"): divided into --cols columns; children flow top to bottom
+  in document order, each spanning --w of those columns, and the height follows the content.
+
+Select any block or container to see the **Layout** panel: its place in the parent (column/width/row/height) and,
+for containers, the number of columns and rows and the **Fit content height** switch. Changing the divisions rescales the
+children proportionally. Drag the blue edges of the selection to resize it; edges snap to the parent's division lines,
+and a red preview means the new size would leave the container or overlap another block.
+All existing sheets have been converted to this model. A sheet that is still in the old layout shows a **Convert layout**
+button, which measures the rendered page and rounds every box to the nearest fraction (undoable).
+Converted pages normally use 12 rows. Sheets with a 23 mm header and very full columns use 25 rows instead
+(header 2/25 ≈ 23 mm), so the columns keep the height they had before conversion and still fit when printed.
 - Double-click a label, description, or text cell to edit it. Click elsewhere to finish.
   Existing emphasis and line breaks are retained; pasted content is plain text.
 - **Undo** and **Redo** include block, text, and inventory changes. Ctrl+Z / Ctrl+Y work outside text inputs.
   Inside a text field, browser-native text undo applies until you finish the edit.
-- The **Print area** warning reports overflowing pages. The editor does not create pages or paginate content automatically;
+- The **Print area** warning reports overflowing pages. The dashed print-area guide on screen is an outline that takes up no space,
+  so the on-screen layout matches the printed one exactly. Some sheets already overflowed slightly before the layout conversion
+  and still show this warning. The editor does not create pages or paginate content automatically;
   move or remove content that will otherwise be clipped by printing.
 
 ### Inventory
@@ -89,6 +110,6 @@ python -m pip install playwright
 python tests\test_sheet_editor.py -v
 ```
 
-The tests use installed Edge (no downloaded browser required) and cover real drag/drop, edits, inventory filtering,
+The tests use installed Edge (no downloaded browser required) and cover real drag/drop, grid cells and edge resizing, layout conversion, edits, inventory filtering,
 HTML download/reopen cycles, print geometry, and saving through a real browser file handle (reused after reload).
 The native file picker dialog itself cannot be automated and needs a manual check.
