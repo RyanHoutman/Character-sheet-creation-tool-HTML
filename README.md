@@ -33,7 +33,7 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   A preview shows the target cell, or a blue insertion line in a fit-content column. Alternatively use **Up**/**Down**/**Left**/**Right**,
   or the **Destination container** selector and **Move to destination**.
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
-  The palette includes empty **Column (fits content)** and **Grid** containers, feature/text boxes, stats/skills, HP/AC,
+  The palette includes empty **Column (fits content)** and **Grid container** blocks (grids start with 1 column and 1 row), feature/text boxes, stats/skills, HP/AC,
   attacks, spell slots/rows, and inventory.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.

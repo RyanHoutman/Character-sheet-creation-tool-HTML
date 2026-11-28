@@ -11,7 +11,7 @@
   ];
   window.SheetEditorTemplates = [
     { name: "Column (fits content)", layout: "stack", html: '<div data-layout="stack" style="--cols: 1"></div>' },
-    { name: "Grid (2 ? 4 cells)", layout: "grid", html: '<div data-layout="grid" style="--cols: 2; --rows: 4"></div>' },
+    { name: "Grid container", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
     { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
     { name: "Text box", selector: ":is(.textbox_big,textbox-big):not(:has(.weapon_line,.spell_line,.spellslot_column,inventory-section,inventory-line))", html: `<div class="textbox_big">${label("Notes")}<div class="text">Notes</div></div>` },
     { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>

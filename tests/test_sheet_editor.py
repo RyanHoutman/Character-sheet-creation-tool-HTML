@@ -339,7 +339,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(added.evaluate(place), [3, 8, 1, 2])
         # The page itself is a selectable container whose divisions can change.
         self.button("Select parent").click()
-        self.assertEqual(self.page.locator(".se-selection").inner_text(), self.button("Grid (2 ? 4 cells)").inner_text())
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Grid container")
         columns = self.page.get_by_label("Columns", exact=True)
         columns.fill("6")
         columns.dispatch_event("change")
@@ -446,6 +446,9 @@ class SheetEditorTests(unittest.TestCase):
             self.page.locator(".page_cutout").first.dispatch_event("click")
             self.button(entry).click()
             self.assertEqual(self.page.locator(".se-selection").inner_text(), entry)
+            if entry == "Grid container":
+                self.assertEqual(self.page.locator(".se-selected").evaluate("el => SheetLayout.size(el)"),
+                                 {"cols": 1, "rows": 1})
             self.button("Remove").click()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Feature box").click()
