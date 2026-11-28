@@ -215,7 +215,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertLess(printed, -0.5)
         self.assertAlmostEqual(screen, printed, places=2)
         self.edit()
-        self.assertEqual(self.page.locator(".se-overflow").inner_text(), "Content fits within the existing page boundaries.")
+        self.assertEqual(self.page.locator(".se-overflow").count(), 0)
 
     def test_file_save_success_cancellation_and_failure(self):
         self.open(Path("index.html"))
@@ -391,10 +391,9 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Remove").click()
         self.assertEqual(target.locator(".textbox_big").count(), 0)
         self.page.locator("#notes .text").click()
-        option = self.page.locator(".se-target option").filter(has_text="Page 2:").last
-        self.page.locator(".se-target").select_option(option.get_attribute("value"))
-        self.button("Move to destination").click()
-        self.assertEqual(self.page.locator(".page").nth(1).locator("grid-container").nth(1).locator("#notes").count(), 1)
+        destination = self.page.locator(".page").nth(1).locator("grid-container").nth(1)
+        self.page.locator(".se-handle").drag_to(destination, target_position={"x": 20, "y": 20})
+        self.assertEqual(destination.locator("#notes").count(), 1)
         for _ in range(5):
             self.button("Undo").click()
         self.assertEqual(self.page.locator(".page_cutout:not([data-layout])").count(), 2)
@@ -449,6 +448,12 @@ class SheetEditorTests(unittest.TestCase):
             if entry == "Grid container":
                 self.assertEqual(self.page.locator(".se-selected").evaluate("el => SheetLayout.size(el)"),
                                  {"cols": 1, "rows": 1})
+                self.assertEqual(self.page.get_by_label("Title", exact=True).count(), 0)
+            if entry == "Shadowbox":
+                shadowbox = self.page.locator(".se-selected")
+                self.assertIn("shadowbox", shadowbox.get_attribute("class").split())
+                self.assertEqual(shadowbox.evaluate("el => [el.getAttribute('data-layout'), ...Object.values(SheetLayout.size(el))]"),
+                                 ["grid", 1, 1])
             self.button("Remove").click()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Feature box").click()
@@ -468,6 +473,8 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(grid.get_attribute("data-layout"), "stack")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Grid container")
         self.button("Feature box").click()
+        self.assertEqual(self.page.get_by_role("heading", name="Width in its column", exact=True).count(), 0)
+        self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "1")
         self.button("Text box").click()
         self.assertEqual(grid.locator(":scope > *").count(), 2)
         path = self.download()
@@ -475,6 +482,187 @@ class SheetEditorTests(unittest.TestCase):
         self.page.wait_for_selector("#sheet-editor")
         saved = self.page.locator('[data-layout="stack"]').filter(has_text="Feature description")
         self.assertEqual(saved.locator(":scope > *").count(), 2)
+
+    def test_sidebar_panels_are_stacked_and_keep_controls_separate(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Grid container").click()
+        selection = self.page.get_by_role("region", name="Selection controls", exact=True)
+        options = self.page.get_by_role("region", name="Selected", exact=True)
+        add = self.page.get_by_role("region", name="Add", exact=True)
+        panels = [selection.bounding_box(), options.bounding_box(), add.bounding_box()]
+        for first, second in zip(panels, panels[1:]):
+            self.assertGreater(second["y"], first["y"] + first["height"])
+            self.assertEqual(second["x"], first["x"])
+        self.assertTrue(selection.get_by_role("button", name="Duplicate", exact=True).is_enabled())
+        self.assertEqual(selection.locator(".se-selection").count(), 0)
+        self.assertEqual(options.locator(".se-selection").inner_text(), "Grid container")
+        self.assertEqual(options.get_by_text("Destination container", exact=True).count(), 0)
+        self.assertEqual(options.get_by_text("Print area", exact=True).count(), 0)
+        self.assertEqual(options.locator(".se-overflow").count(), 0)
+        self.assertEqual(options.get_by_role("button", name="Move to destination", exact=True).count(), 0)
+        self.assertEqual(options.get_by_label("Columns", exact=True).input_value(), "1")
+        self.assertEqual(add.get_by_role("button", name="Grid container", exact=True).count(), 1)
+        self.button("Preview sheet").click()
+        self.assertFalse(selection.is_visible())
+        self.assertFalse(options.is_visible())
+        self.assertFalse(add.is_visible())
+
+    def test_shadowbox_title_keeps_grid_cells_usable_and_roundtrips(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        title_input = self.page.get_by_label("Title", exact=True)
+        self.assertEqual(title_input.input_value(), "")
+        title = "A long shadowbox title that wraps across multiple lines withoutanyspacesatallinthefinalpart"
+        title_input.fill(title)
+        title_input.press("Tab")
+        box = self.page.locator(".page .shadowbox:has(> [data-shadowbox-title])")
+        self.assertEqual(box.locator(":scope > [data-shadowbox-title]").text_content(), title)
+        self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), 0)
+        self.button("Undo").click()
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
+        self.button("Redo").click()
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), title)
+        self.button("Text box").click()
+        self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), 1)
+        self.assertEqual(box.evaluate("el => SheetLayout.size(el)"), {"cols": 1, "rows": 1})
+        for medium in ("screen", "print"):
+            self.page.emulate_media(media=medium)
+            geometry = box.evaluate("""el => {
+              const title = el.querySelector(':scope > [data-shadowbox-title]').getBoundingClientRect();
+              const child = SheetLayout.items(el)[0].getBoundingClientRect();
+              return { titleBottom: title.bottom, titleHeight: title.height,
+                       childTop: child.top, lines: SheetLayout.lines(el, 'y') };
+            }""")
+            self.assertGreater(geometry["titleHeight"], 30)
+            self.assertLessEqual(geometry["titleBottom"], geometry["childTop"] + 0.5)
+            self.assertEqual(len(geometry["lines"]), 2)
+            self.assertLessEqual(geometry["titleBottom"], geometry["lines"][0] + 0.5)
+        self.page.emulate_media(media="screen")
+
+        box.dispatch_event("click")
+        rows = self.page.get_by_label("Rows", exact=True)
+        rows.fill("2")
+        rows.press("Tab")
+        box.locator(":scope > .textbox_big").dispatch_event("click")
+        height = self.page.get_by_label("Height", exact=True)
+        height.fill("1")
+        height.press("Tab")
+        row = self.page.get_by_label("Row", exact=True)
+        row.fill("2")
+        row.press("Tab")
+        self.assertEqual(box.locator(":scope > .textbox_big").evaluate("el => SheetLayout.place(el).y"), 2)
+        lines = box.evaluate("el => SheetLayout.lines(el, 'y')")
+        self.assertEqual(len(lines), 3)
+        self.assertGreaterEqual(box.locator(":scope > .textbox_big").bounding_box()["y"], lines[1] - 2)
+
+        box.evaluate("el => el.scrollIntoView({block: 'center'})")
+        self.settle()
+        bounds = box.bounding_box()
+        xs = box.evaluate("el => SheetLayout.lines(el, 'x')")
+        ys = box.evaluate("el => SheetLayout.lines(el, 'y')")
+        self.page.locator(".se-handle").drag_to(box, target_position={
+            "x": (xs[0] + xs[1]) / 2 - bounds["x"],
+            "y": (ys[0] + ys[1]) / 2 - bounds["y"],
+        })
+        self.assertEqual(box.locator(":scope > .textbox_big").evaluate("el => SheetLayout.place(el).y"), 1)
+
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        saved = self.page.locator(".page .shadowbox:has(> [data-shadowbox-title])")
+        self.assertEqual(saved.locator(":scope > [data-shadowbox-title]").text_content(), title)
+        self.assertEqual(saved.locator(":scope > .textbox_big").evaluate("el => SheetLayout.place(el).y"), 1)
+        self.edit()
+        saved.dispatch_event("click")
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), title)
+
+    def test_shadowbox_title_updates_existing_title_without_touching_children(self):
+        self.open(Path("index.html"))
+        self.edit()
+        box = self.page.locator(".shadowbox").filter(has=self.page.get_by_text("Languages", exact=True))
+        heading = box.locator(":scope > .boxLabelInside")
+        heading.evaluate("el => el.innerHTML = '<strong>Race and Background</strong><hr>'")
+        box.dispatch_event("click")
+        title_input = self.page.get_by_label("Title", exact=True)
+        self.assertEqual(title_input.input_value(), "Race and Background")
+        title_input.fill("Custom <title>")
+        title_input.press("Tab")
+        self.assertEqual(heading.locator("strong").text_content(), "Custom <title>")
+        self.assertEqual(heading.locator("hr").count(), 1)
+        self.assertEqual(box.locator(".textbox_stacked_top .boxLabelInside").text_content(), "Languages")
+        self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), 5)
+
+        heading.dispatch_event("dblclick")
+        heading.fill("Direct edit")
+        heading.press("Tab")
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "Direct edit")
+        title_input = self.page.get_by_label("Title", exact=True)
+        title_input.fill("")
+        title_input.press("Tab")
+        self.assertEqual(box.locator(":scope > .boxLabelInside").count(), 0)
+        self.assertEqual(box.locator(".textbox_stacked_top .boxLabelInside").text_content(), "Languages")
+        self.button("Undo").click()
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "Direct edit")
+        self.button("Redo").click()
+        self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
+
+    def test_shadowbox_title_works_with_legacy_and_fit_content_layouts(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("HP and AC").click()
+        legacy = self.page.locator(".se-selected")
+        self.assertIsNone(legacy.get_attribute("data-layout"))
+        self.page.get_by_label("Title", exact=True).fill("Combat")
+        self.page.get_by_label("Title", exact=True).press("Tab")
+        rects = legacy.evaluate("""el => {
+          const title = el.querySelector(':scope > .boxLabelInside').getBoundingClientRect();
+          const hp = el.querySelector(':scope > .hpbox').getBoundingClientRect();
+          return [title.bottom, hp.top];
+        }""")
+        self.assertLessEqual(rects[0], rects[1] + 0.5)
+
+        self.button("Remove").click()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.get_by_label("Title", exact=True).fill("Features")
+        self.page.get_by_label("Title", exact=True).press("Tab")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        box = self.page.locator(".shadowbox:has(> [data-shadowbox-title])")
+        self.button("Feature box").click()
+        self.button("Text box").click()
+        box.dispatch_event("click")
+        self.page.get_by_label("Fit content height (no fixed rows)").uncheck()
+        self.assertEqual(box.get_attribute("data-layout"), "grid")
+        self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), 2)
+        self.assertEqual(box.evaluate("el => SheetLayout.lines(el, 'y').length"),
+                         box.evaluate("el => SheetLayout.size(el).rows + 1"))
+
+    def test_title_on_custom_shadowbox_spans_fit_content_columns(self):
+        self.open(Path("Code for characters") / "Support sheets" / "Inventory A4.html")
+        self.edit()
+        box = self.page.locator("shadow-box[data-layout]").first
+        box.dispatch_event("click")
+        title_input = self.page.get_by_label("Title", exact=True)
+        self.assertEqual(title_input.input_value(), "")
+        self.assertGreater(box.evaluate("el => SheetLayout.size(el).cols"), 1)
+        title_input.fill("Inventory")
+        title_input.press("Tab")
+        self.assertEqual(box.locator(":scope > boxlabel-inside[data-shadowbox-title]").text_content(), "Inventory")
+        bounds = box.evaluate("""el => {
+          const title = el.querySelector(':scope > [data-shadowbox-title]').getBoundingClientRect();
+          const children = SheetLayout.items(el).map(child => child.getBoundingClientRect());
+          return { titleBottom: title.bottom, titleWidth: title.width,
+                   childTop: Math.min(...children.map(child => child.top)),
+                   contentWidth: SheetLayout.contentBox(el).width };
+        }""")
+        self.assertLessEqual(bounds["titleBottom"], bounds["childTop"] + 0.5)
+        self.assertAlmostEqual(bounds["titleWidth"], bounds["contentWidth"], delta=1)
+        self.assertGreater(box.locator("inventory-section").count(), 0)
 
 
 if __name__ == "__main__":

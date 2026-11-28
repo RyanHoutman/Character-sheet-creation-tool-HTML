@@ -20,7 +20,6 @@
   const roots = () => pages().map(page => page.querySelector(".page_cutout")).filter(Boolean);
   let editing = false;
   let selected = null;
-  let zones = [];
   let drag = null;
   let drop = null;
   let resize = null;
@@ -44,29 +43,34 @@
       <span class="se-status" role="status" aria-live="polite">Viewing sheet</span>
     </div>
     <div class="se-sidebar" hidden>
-      <div class="se-convert" hidden>
-        <p>This sheet does not use the fraction layout yet.</p>
-        <button data-action="convert">Convert layout</button>
-      </div>
-      <h2>Selected</h2><div class="se-selection">Click a block or container to select it.</div>
-      <div class="se-actions">
-        <button data-action="parent">Select parent</button>
-        <button data-action="duplicate">Duplicate</button>
-        <button data-action="remove">Remove</button>
-      </div>
-      <div class="se-actions">
-        <button data-action="up" title="Earlier in a fit-content container, or one row up">Up</button>
-        <button data-action="down" title="Later in a fit-content container, or one row down">Down</button>
-        <button data-action="left" title="Earlier in a fit-content container, or one column left">Left</button>
-        <button data-action="right" title="Later in a fit-content container, or one column right">Right</button>
-      </div>
-      <div class="se-layout"></div>
-      <label>Destination container <select class="se-target"></select></label>
-      <button data-action="move">Move to destination</button>
-      <h2>Add</h2><div class="se-palette"></div>
-      <p>New blocks go into the selected container (or the selected block's container). Drag a palette entry or the selected block's blue handle onto the page; drag the blue edges to resize.</p>
-      <div class="se-inventory" hidden></div>
-      <h2>Print area</h2><div class="se-overflow"></div>
+      <section class="se-panel se-selection-panel" aria-labelledby="se-controls-heading">
+        <h2 id="se-controls-heading">Selection controls</h2>
+        <div class="se-convert" hidden>
+          <p>This sheet does not use the fraction layout yet.</p>
+          <button data-action="convert">Convert layout</button>
+        </div>
+        <div class="se-actions">
+          <button data-action="parent">Select parent</button>
+          <button data-action="duplicate">Duplicate</button>
+          <button data-action="remove">Remove</button>
+        </div>
+        <div class="se-actions">
+          <button data-action="up" title="Earlier in a fit-content container, or one row up">Up</button>
+          <button data-action="down" title="Later in a fit-content container, or one row down">Down</button>
+          <button data-action="left" title="Earlier in a fit-content container, or one column left">Left</button>
+          <button data-action="right" title="Later in a fit-content container, or one column right">Right</button>
+        </div>
+      </section>
+      <section class="se-panel se-options-panel" aria-labelledby="se-selection-heading">
+        <h2 id="se-selection-heading">Selected</h2>
+        <div class="se-selection">Click a block or container to select it.</div>
+        <div class="se-layout"></div>
+        <div class="se-inventory" hidden></div>
+      </section>
+      <section class="se-panel se-add-panel" aria-labelledby="se-add-heading">
+        <h2 id="se-add-heading">Add</h2><div class="se-palette"></div>
+        <p>New blocks go into the selected container (or the selected block's container). Drag a palette entry or the selected block's blue handle onto the page; drag the blue edges to resize.</p>
+      </section>
     </div>
     <button class="se-handle" draggable="true" hidden aria-label="Drag selected block">Drag block</button>
     <div class="se-marker" hidden></div>
@@ -80,7 +84,6 @@
   const marker = ui.querySelector(".se-marker");
   const preview = ui.querySelector(".se-preview");
   const edges = Array.from(ui.querySelectorAll(".se-edge"));
-  const destination = ui.querySelector(".se-target");
   const inventoryPanel = ui.querySelector(".se-inventory");
   const layoutPanel = ui.querySelector(".se-layout");
 
@@ -123,7 +126,7 @@
     ui.querySelector('[data-action="saveas"]').disabled = saving;
     ui.querySelector('[data-action="download"]').disabled = saving;
     const movable = !!container(selected);
-    for (const action of ["up", "down", "left", "right", "duplicate", "move"]) {
+    for (const action of ["up", "down", "left", "right", "duplicate"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable;
     }
     ui.querySelector('[data-action="remove"]').disabled = !movable;
@@ -202,11 +205,6 @@
     return (kind + (heading?.textContent.trim() || classes || block.tagName.toLowerCase())).slice(0, 65);
   }
 
-  function zoneName(zone) {
-    const pageNumber = pages().indexOf(zone.closest(".page")) + 1;
-    return isRoot(zone) ? `Page ${pageNumber}` : `Page ${pageNumber}: ${name(zone)} (${zones.indexOf(zone) + 1})`;
-  }
-
   function selectionName(block) {
     const templates = window.SheetEditorTemplates;
     const template = templates.find(entry => entry.selector && block.matches(entry.selector)) ||
@@ -219,20 +217,12 @@
 
   function refresh() {
     document.querySelectorAll(".se-empty").forEach(node => node.classList.remove("se-empty"));
-    zones = Array.from(document.querySelectorAll(".page [data-layout]"));
-    const previous = destination.value;
-    destination.replaceChildren(...zones.map((zone, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent = zoneName(zone);
+    document.querySelectorAll(".page [data-layout]").forEach(zone => {
       if (editing && !layout.items(zone).length) zone.classList.add("se-empty");
-      return option;
-    }));
-    if (previous !== "" && zones[Number(previous)]) destination.value = previous;
+    });
     if (selected && !selected.isConnected) select(null);
     controls();
     showLayout();
-    checkOverflow();
   }
 
   function positionHandle() {
@@ -260,8 +250,6 @@
     selected = block;
     if (selected && editing) selected.classList.add("se-selected");
     ui.querySelector(".se-selection").textContent = selected ? selectionName(selected) : "Click a block or container to select it.";
-    const target = layout.isContainer(selected) ? selected : container(selected);
-    if (target && zones.includes(target)) destination.value = zones.indexOf(target);
     controls();
     showLayout();
     showInventory();
@@ -326,10 +314,39 @@
     select(block);
   }
 
-  // Number fields for the selection's place in its container and, for containers, their divisions.
+  // Controls for the selected block's properties and layout.
   function showLayout() {
     layoutPanel.replaceChildren();
     if (!editing || !selected) return;
+    if (selected.matches(".shadowbox,shadow-box")) {
+      const box = selected;
+      const title = box.querySelector(":scope > .boxLabelInside, :scope > boxlabel-inside");
+      const field = input("Title", title?.textContent.trim() || "", layoutPanel);
+      field.addEventListener("change", () => guarded(() => change(() => {
+        const value = field.value.trim();
+        if (value === (title?.textContent.trim() || "")) return;
+        if (!value) {
+          title.remove();
+          return;
+        }
+        const label = title || document.createElement(box.matches("shadow-box") ? "boxlabel-inside" : "div");
+        if (!title) {
+          if (!box.matches("shadow-box")) label.className = "boxLabelInside";
+          box.prepend(label);
+        }
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        const first = nodes.find(node => node.nodeValue.trim()) || nodes[0];
+        if (first) {
+          first.nodeValue = value;
+          nodes.filter(node => node !== first).forEach(node => { node.nodeValue = ""; });
+        } else {
+          label.prepend(document.createTextNode(value));
+        }
+        if (layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
+      })));
+    }
     const parent = container(selected);
     const grid = parent && layout.mode(parent) === "grid";
     const field = (text, value, max) => {
@@ -347,8 +364,11 @@
     if (parent) {
       const { cols, rows } = layout.size(parent);
       const value = layout.place(selected);
-      const heading = document.createElement("h2");
-      heading.textContent = grid ? `Place in its grid (${cols} × ${rows})` : `Width in its column (${cols} parts)`;
+      if (grid) {
+        const heading = document.createElement("h2");
+        heading.textContent = `Place in its grid (${cols} × ${rows})`;
+        layoutPanel.appendChild(heading);
+      }
       const row = document.createElement("div");
       row.className = "se-fields";
       const inputs = {};
@@ -365,7 +385,7 @@
           layout.setPlace(selected, parent, next);
         })));
       }
-      layoutPanel.append(heading, row);
+      layoutPanel.appendChild(row);
     }
     if (layout.isContainer(selected)) {
       const { cols, rows } = layout.size(selected);
@@ -834,31 +854,6 @@
     panelButton("Cancel item edit", showInventory);
   }
 
-  function checkOverflow() {
-    if (!editing) return;
-    const overflowing = pages().flatMap((page, index) => {
-      const bounds = page.getBoundingClientRect();
-      const cutout = page.querySelector(".page_cutout");
-      const contentBounds = cutout?.getBoundingClientRect() || bounds;
-      const right = Math.min(bounds.right, contentBounds.right);
-      const bottom = Math.min(bounds.bottom, contentBounds.bottom);
-      const overflow = Array.from(page.querySelectorAll("*")).some(node => {
-        if (["SCRIPT", "TEMPLATE", "STYLE"].includes(node.tagName) || !node.getClientRects().length) return false;
-        const rect = node.getBoundingClientRect();
-        return rect.right > right + 1 || rect.bottom > bottom + 1;
-      });
-      return overflow ? [index + 1] : [];
-    });
-    const clipped = Array.from(document.querySelectorAll('.page [data-layout="grid"] > *')).filter(child =>
-      layout.items(child.parentElement).includes(child) && child.scrollHeight > child.clientHeight + 2 &&
-      getComputedStyle(child).overflowY === "visible"
-    );
-    ui.querySelector(".se-overflow").textContent = (overflowing.length
-      ? `Content exceeds the print area on page(s) ${overflowing.join(", ")}. Move or remove blocks before printing.`
-      : "Content fits within the existing page boundaries.") +
-      (clipped.length ? ` Taller than their cells: ${clipped.slice(0, 4).map(name).join("; ")}${clipped.length > 4 ? "…" : ""}.` : "");
-  }
-
   function serialize() {
     finishText();
     const clone = clean(document.documentElement.cloneNode(true));
@@ -1029,7 +1024,6 @@
           reconcile(parent);
           select(copy);
         }); break;
-        case "move": if (selected) change(() => move(selected, zones[Number(destination.value)])); break;
         case "up": case "down": case "left": case "right": if (container(selected)) change(() => {
           const parent = container(selected);
           const forward = action === "down" || action === "right";
@@ -1051,7 +1045,7 @@
     });
   });
   window.addEventListener("scroll", positionHandle, true);
-  window.addEventListener("resize", () => { positionHandle(); checkOverflow(); });
+  window.addEventListener("resize", positionHandle);
   window.addEventListener("beforeunload", event => {
     finishText();
     if (dirty()) { event.preventDefault(); event.returnValue = ""; }

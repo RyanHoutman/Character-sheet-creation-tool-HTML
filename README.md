@@ -24,19 +24,21 @@ For printing in edge: enable background graphics and first print to pdf and then
 
 Open index.html or an existing complete sheet in desktop Chrome/Edge. No server or build is required.
 Click **Edit sheet** in the toolbar to open the editor; **Preview sheet** hides editing controls.
+The right sidebar has three vertically stacked panels: **Selection controls**, **Selected**, and **Add**.
 The editor is loaded through the shared styles.js script, so existing complete sheets get it without individual HTML changes.
 Historical HTML fragments without that loader and a `.page` wrapper are not upgraded automatically.
 
 - Click a box to select it. **Select parent** selects the enclosing container; the page itself is the outermost container.
   **Selected** shows the matching **Add** entry's name rather than the box's text. Types without a matching entry are marked **not in Add list**.
 - Drag the selected block's blue **Drag block** handle to move it into another container or cell (also across pages).
-  A preview shows the target cell, or a blue insertion line in a fit-content column. Alternatively use **Up**/**Down**/**Left**/**Right**,
-  or the **Destination container** selector and **Move to destination**.
+  A preview shows the target cell, or a blue insertion line in a fit-content column. Use **Up**/**Down**/**Left**/**Right**
+  to move it within its current container.
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
-  The palette includes an empty **Grid container** (starting with 1 column and 1 row), feature/text boxes, stats/skills, HP/AC,
+  The palette includes an empty **Grid container** (starting with 1 column and 1 row), **Shadowbox**, feature/text boxes, stats/skills, HP/AC,
   attacks, spell slots/rows, and inventory. Select a grid container and enable **Fit content height** to make it a column.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.
+- Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
 
 ### Layout: containers, columns and fractions
 
@@ -59,10 +61,8 @@ Converted pages normally use 12 rows. Sheets with a 23 mm header and very full c
   Existing emphasis and line breaks are retained; pasted content is plain text.
 - **Undo** and **Redo** include block, text, and inventory changes. Ctrl+Z / Ctrl+Y work outside text inputs.
   Inside a text field, browser-native text undo applies until you finish the edit.
-- The **Print area** warning reports overflowing pages. The dashed print-area guide on screen is an outline that takes up no space,
-  so the on-screen layout matches the printed one exactly. Some sheets already overflowed slightly before the layout conversion
-  and still show this warning. The editor does not create pages or paginate content automatically;
-  move or remove content that will otherwise be clipped by printing.
+- The dashed print-area guide on screen is an outline that takes up no space, so the on-screen layout matches the printed one exactly.
+  The editor does not create pages or paginate content automatically; move or remove content that will otherwise be clipped by printing.
 
 ### Inventory
 

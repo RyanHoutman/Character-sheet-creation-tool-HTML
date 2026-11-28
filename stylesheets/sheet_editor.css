@@ -18,10 +18,14 @@
 #sheet-editor .se-error { color: #a11919; }
 #sheet-editor .se-sidebar {
   position: fixed; top: 58px; right: 8px; bottom: 8px; width: 255px;
-  overflow: auto; background: #f6f8fb; border: 1px solid #9aa6b3;
+  overflow: auto; display: flex; flex-direction: column; gap: 10px;
+}
+#sheet-editor .se-panel {
+  flex: none; background: #f6f8fb; border: 1px solid #9aa6b3;
   padding: 12px; box-shadow: 0 2px 8px #0003;
 }
 #sheet-editor h2 { font: bold 16px system-ui; margin: 12px 0 6px; }
+#sheet-editor .se-panel > h2:first-child { margin-top: 0; }
 #sheet-editor .se-palette { display: grid; gap: 5px; }
 #sheet-editor .se-palette button { text-align: left; }
 #sheet-editor .se-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }

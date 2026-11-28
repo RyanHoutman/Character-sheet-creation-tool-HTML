@@ -47,3 +47,23 @@ Fraction layout. Every container divides itself into equal parts; every child ta
 	grid-row: auto !important;
 	min-width: 0;
 }
+
+/* Shadowbox titles sit above the editable cells, not inside one of them. */
+:is(.shadowbox, shadow-box)[data-layout="grid"]:has(> [data-shadowbox-title]) {
+	grid-template-rows: max-content repeat(var(--rows), minmax(0, 1fr)) !important;
+}
+
+:is(.shadowbox, shadow-box)[data-layout="grid"]:has(> [data-shadowbox-title]) > :not([data-shadowbox-title]) {
+	grid-row: calc(var(--y) + 1) / span var(--h) !important;
+}
+
+:is(.shadowbox, shadow-box)[data-layout] > [data-shadowbox-title] {
+	position: static;
+	margin: 0;
+	grid-column: 1 / -1 !important;
+	grid-row: 1 !important;
+	width: 100%;
+	height: auto;
+	text-align: center;
+	overflow-wrap: anywhere;
+}

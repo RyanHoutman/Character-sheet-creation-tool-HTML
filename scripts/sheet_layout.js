@@ -25,6 +25,8 @@
 
   const isContainer = element => !!element && element.nodeType === 1 && element.hasAttribute("data-layout");
   const mode = container => container.getAttribute("data-layout");
+  const hasShadowboxTitle = element => isContainer(element) && element.matches(".shadowbox,shadow-box") &&
+    !!element.querySelector(":scope > [data-shadowbox-title]");
   const number = (element, name, fallback) => {
     const value = parseInt(element.style.getPropertyValue(name), 10);
     return Number.isFinite(value) && value > 0 ? value : fallback;
@@ -38,6 +40,7 @@
   function items(container) {
     return Array.from(container.children).filter(child => {
       if (skipped.has(child.tagName) || child.hasAttribute("data-sheet-runtime")) return false;
+      if (child.hasAttribute("data-shadowbox-title") && container.matches(".shadowbox,shadow-box")) return false;
       const style = getComputedStyle(child);
       return style.display !== "none" && style.position !== "absolute" && style.position !== "fixed";
     });
@@ -119,11 +122,14 @@
     else if (/space-around/.test(distribution)) { extra = free / sizes.length; offset = extra / 2; }
     else if (/space-between/.test(distribution) && sizes.length > 1) extra = free / (sizes.length - 1);
     let position = (axis === "x" ? box.left : box.top) + offset;
-    return sizes.map(value => {
+    const result = sizes.map(value => {
       const track = { start: position, end: position + value };
       position += value + gap + extra;
       return track;
     });
+    // The title has a separate CSS grid row; cell coordinates start below it.
+    if (axis === "y" && hasShadowboxTitle(element)) result.shift();
+    return result.length ? result : null;
   }
 
   // Grid lines of a container in viewport pixels: lines[0] is the start edge, lines[n] the end edge.
@@ -158,11 +164,15 @@
 
   // Area each child occupies in its parent, as fractions of the parent's content box.
   function measure(container, children) {
-    const box = contentBox(container);
+    let box = contentBox(container);
     const display = getComputedStyle(container).display;
     const grid = /grid/.test(display);
     const columns = grid ? tracks(container, "x") : null;
     const rowTracks = grid ? tracks(container, "y") : null;
+    if (hasShadowboxTitle(container) && rowTracks?.length) {
+      const top = rowTracks[0].start;
+      box = { ...box, top, height: box.bottom - top };
+    }
     const equal = list => !!list && Math.max(...list.map(t => t.end - t.start)) <=
       1.1 * Math.min(...list.map(t => t.end - t.start)) + 0.5;
     return children.map(child => {
