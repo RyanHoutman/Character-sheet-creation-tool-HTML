@@ -147,6 +147,24 @@
     for (const part of parts) for (const name of ["--x", "--y", "--w", "--h"]) part.style.removeProperty(name);
     for (const part of parts) if (!part.getAttribute("style")) part.removeAttribute("style");
   }
+  // Older sheets lay prepared spell rows out loose; group them into one prepared spells list component.
+  for (const parent of new Set(Array.from(document.querySelectorAll(".page .spell_line:not(.spell_list > *, .spell_slots *)"), row => row.parentElement))) {
+    const rows = Array.from(parent.children).filter(child => child.matches(".spell_line"));
+    const list = document.createElement("div");
+    list.className = "spell_list";
+    const columns = layout.isContainer(parent) ? layout.size(parent).cols : 1;
+    list.style.setProperty("--columns", String(columns));
+    rows[0].before(list);
+    list.append(...rows);
+    for (const row of rows) for (const name of ["--x", "--y", "--w", "--h"]) row.style.removeProperty(name);
+    for (const row of rows) if (!row.getAttribute("style")) row.removeAttribute("style");
+    if (columns > 1) {
+      // The list now arranges its own columns; give the remaining feature box content the full width.
+      const others = layout.items(parent).filter(item => item !== list);
+      if (others.length) list.style.setProperty("--w", String(columns));
+      else parent.style.setProperty("--cols", "1");
+    }
+  }
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
@@ -161,7 +179,7 @@
     (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
     (isFeature(element.parentElement) || isBanner(element.parentElement));
   // Components without a frame of their own that can sit directly inside a feature box.
-  const componentSelector = ".spell_slots,.attack_list";
+  const componentSelector = ".spell_slots,.attack_list,.spell_list";
   const embedded = element => !!element?.matches(componentSelector) && isFeature(element.parentElement);
   // Only the simple box may be laid out by a container; the other small boxes look wrong there and only attach.
   const attachOnlySelector = ".levelbox,.smallbox";
@@ -518,21 +536,35 @@
         "2024 single-class spell slots. Class level is not a multiclass caster level.";
       layoutPanel.appendChild(note);
     }
-    if (selected.matches(".attack_list")) {
+    if (selected.matches(".attack_list,.spell_list")) {
       const list = selected;
-      const rows = input("Rows", String(list.querySelectorAll(":scope > .weapon_line").length), layoutPanel);
-      rows.type = "number";
-      rows.min = "1";
-      rows.max = "30";
+      const spells = list.matches(".spell_list");
+      const rowSelector = spells ? ":scope > .spell_line" : ":scope > .weapon_line";
+      const numberInput = (text, value, max) => {
+        const field = input(text, String(value), layoutPanel);
+        field.type = "number";
+        field.min = "1";
+        field.max = String(max);
+        return field;
+      };
+      const rows = numberInput("Rows", list.querySelectorAll(rowSelector).length, spells ? 60 : 30);
       rows.addEventListener("change", () => guarded(() => change(() => {
         const count = Number(rows.value);
-        if (!Number.isInteger(count) || count < 1 || count > 30) throw new Error("Use 1 to 30 attack rows.");
-        const current = Array.from(list.querySelectorAll(":scope > .weapon_line"));
+        if (!Number.isInteger(count) || count < 1 || count > Number(rows.max)) throw new Error(`Use 1 to ${rows.max} rows.`);
+        const current = Array.from(list.querySelectorAll(rowSelector));
         current.slice(count).forEach(row => row.remove());
         const template = document.createElement("template");
-        template.innerHTML = window.SheetEditorWeaponRow;
+        template.innerHTML = spells ? window.SheetEditorSpellRow : window.SheetEditorWeaponRow;
         for (let index = current.length; index < count; index++) list.appendChild(template.content.firstElementChild.cloneNode(true));
       })));
+      if (spells) {
+        const columns = numberInput("Columns", Number(list.style.getPropertyValue("--columns")) || 1, 6);
+        columns.addEventListener("change", () => guarded(() => change(() => {
+          const count = Number(columns.value);
+          if (!Number.isInteger(count) || count < 1 || count > 6) throw new Error("Use 1 to 6 columns.");
+          list.style.setProperty("--columns", String(count));
+        })));
+      }
     }
     const parent = container(selected);
     const grid = parent && layout.mode(parent) === "grid";
@@ -817,7 +849,7 @@
   function dropTarget(event, block) {
     const template = block ? null : window.SheetEditorTemplates[drag.palette];
     const badge = block ? block.matches(badgeSelector) : !!template.badge;
-    const slots = block ? block.matches(componentSelector) : [ ".spell_slots", ".attack_list" ].includes(template.selector);
+    const slots = block ? block.matches(componentSelector) : [ ".spell_slots", ".attack_list", ".spell_list" ].includes(template.selector);
     const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
       (slots && event.target.closest?.(featureSelector));
     if (host && host.closest(".page") && !block?.contains(host)) {

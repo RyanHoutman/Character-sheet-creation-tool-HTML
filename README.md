@@ -35,7 +35,7 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   to move it within its current container.
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
   The palette includes an empty **Grid container** (starting with 1 column and 1 row), **Shadowbox**, feature/text boxes, stats/skills, HP/AC,
-  attacks, spell slots/rows, and inventory. Select a grid container and enable **Fit content height** to make it a column.
+  attacks, spell slots, prepared spells, and inventory. Select a grid container and enable **Fit content height** to make it a column.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.
 - Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
@@ -68,12 +68,16 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   full-size double bubble and a text line;
   double-click its spell-name field to edit it. Names on retained rows survive level changes.
   Third casters have no slots before level 3.
+  Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
 - **Attacks** adds the attack list (column headers plus rows) as one element, without a frame. Like spell slots, drag
   it into a feature box or another container, or select a feature box before clicking **Add > Attacks**. Clicking any
   row selects the whole list; double-click a cell to type in it. Set **Rows** (1-30) in **Selected** to add or remove
   rows at the bottom; text in the remaining rows is kept. Older sheets with loose attack headers and rows are grouped
   into an attack list automatically when opened.
-  Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
+- **Prepared spells** works the same way for spell rows: it adds the rows as one frameless element (10 rows in 2
+  columns) that can go in a feature box or any container. In **Selected**, set **Rows** (1-60) and **Columns** (1-6);
+  rows fill left to right, then top to bottom. Older sheets with loose spell rows are grouped into a prepared spells
+  list automatically, keeping their column count.
 
 ### Layout: containers, columns and fractions
 

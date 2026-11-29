@@ -1,3 +1,10 @@
+.spell_list {
+	display: grid;
+	grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+	column-gap: 1mm;
+	row-gap: 0.5mm;
+}
+
 .spell_line {
 	width: 100%;
 	display: grid;

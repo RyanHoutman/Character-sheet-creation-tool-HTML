@@ -10,9 +10,10 @@
     ["Charisma", "Deception", "Intimidation", "Performance", "Persuasion"]
   ];
   window.SheetEditorWeaponRow = weaponRow;
+  window.SheetEditorSpellRow = spellRow;
   window.SheetEditorTemplates = [
     { name: "Grid container", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
-    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line:not(.attack_list .weapon_line),.spell_line:not(.spell_slots .spell_line),inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
+    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line:not(.attack_list .weapon_line),.spell_line:not(.spell_slots .spell_line,.spell_list .spell_line),inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
     { name: "Simple box", group: "Simple box", badge: true, selector: ".simplebox", html: '<div class="simplebox"></div>' },
     ...[["Circle box", 1], ["Square box", 2], ["Ornate box", 3]].map(([name, image]) => ({
       name, group: "Simple box", badge: true, selector: `.smallbox:has(> img[src$="smallbox_${image}.png"])`,
@@ -26,8 +27,7 @@
     { name: "Shadowbox", selector: ".shadowbox,shadow-box", html: '<div class="shadowbox" data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
     { name: "Attacks", selector: ".attack_list", html: `<div class="attack_list"><div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div>${weaponRow.repeat(3)}</div>` },
     { name: "Spell slots", selector: ".spell_slots", html: '<div class="spell_slots" data-caster="full" data-level="1"></div>' },
-    { name: "Prepared spells", selector: ":is(.textbox_big,textbox-big):has(> .spell_line)", html: `<div class="textbox_big" data-layout="stack" style="--cols: 2">${label("Prepared spells")}${spellRow.repeat(10)}</div>` },
-    { name: "Spell row", selector: ".spell_line", html: spellRow },
+    { name: "Prepared spells", selector: ".spell_list", html: `<div class="spell_list" style="--columns: 2">${spellRow.repeat(10)}</div>` },
     { name: "Inventory", selector: "inventory-section,inventory-line,:is(.textbox_big,textbox-big):has(> inventory-section,> inventory-line)", html: `<textbox-big><boxlabel-inside><b>Inventory</b><hr></boxlabel-inside><inventory-section header="BODY_BAG_ITEM_COST_WEIGHT" parser="ITEM_COST_WEIGHT" emptyrows="3" height="low" content=""></inventory-section></textbox-big>` }
   ];
 })();

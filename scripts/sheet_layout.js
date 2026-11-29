@@ -7,7 +7,7 @@
   const skipped = new Set(["SCRIPT", "TEMPLATE", "STYLE", "LINK", "META", "BR"]);
   // Components keep their internal layout; they are moved and sized as a whole.
   const leaves = [
-    ".namebanner", ".statbox", ".skill_banner", ".hpbox", ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spellslot_column",
+    ".namebanner", ".statbox", ".skill_banner", ".hpbox", ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".spellslot_column",
     ".levelup_hp", ".weapon_line", ".weapon_line_headers", ".spell_line", "inventory-section", "inventory-line",
     "table", "dl", "rage-column", "img", "svg", "p", "hr", ".text", ".boxLabelInside", "boxlabel-inside",
     ".boxLabelOutside", ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom",
@@ -18,7 +18,7 @@
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".namebanner", "table", "grid-container", "column-container", ".column", "[data-layout]"
+    ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".namebanner", "table", "grid-container", "column-container", ".column", "[data-layout]"
   ].join(",");
   const placement = ["grid-column", "grid-column-start", "grid-column-end", "grid-row", "grid-row-start", "grid-row-end", "grid-area"];
   const templates = ["grid-template-columns", "grid-template-rows", "grid-template", "grid-auto-flow", "grid-auto-columns", "grid-auto-rows"];
