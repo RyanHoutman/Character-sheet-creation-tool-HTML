@@ -67,3 +67,59 @@ Fraction layout. Every container divides itself into equal parts; every child ta
 	text-align: center;
 	overflow-wrap: anywhere;
 }
+
+/*
+A simple box in a single grid cell keeps its normal size. Spanning more cells it fills them: when it spans as many
+columns as rows (2x2, 3x3, ...) its frame is the largest centred square that fits, otherwise the frame stretches over
+the whole area, keeping a small margin. The frame is drawn by ::before, so labels and the nested "Max uses" box follow it. Only the square
+case needs container units; everything else uses percentages, which stay correct while rows size to their content.
+*/
+[data-layout="grid"] > .simplebox:not([data-corner]) {
+	/* 1 for a square span larger than one cell (2x2, 3x3, ...), 0 otherwise. */
+	--square: calc(min(1, var(--w) + var(--h) - 2) * (1 - min(1, max(var(--w) - var(--h), var(--h) - var(--w)))));
+	--grow: min(1, var(--w) + var(--h) - 2);
+	/* Keeps the space a single cell leaves around its box, so a larger box doesn't touch its neighbours or edges. */
+	--inset: calc(var(--grow) * 1.3mm);
+	/* Never smaller than a single-cell box, so the direction that didn't grow keeps its normal size. */
+	--frame-w: max(18.5mm * var(--size), (1 - var(--square)) * 100% + var(--square) * min(100cqw, 100cqh) - 2 * var(--inset));
+	--frame-h: max(17mm * var(--size), (1 - var(--square)) * 100% + var(--square) * min(100cqw, 100cqh) - 2 * var(--inset));
+	--frame-x: calc((100% - var(--frame-w)) / 2);
+	--frame-y: calc((100% - var(--frame-h)) / 2);
+	width: calc(var(--grow) * 100% + (1 - var(--grow)) * 18.5mm * var(--size));
+	height: calc(var(--grow) * 100% + (1 - var(--grow)) * 17mm * var(--size));
+	/* Size containers ignore their content, so keep the normal box height for rows that fit their content. */
+	min-height: calc(17mm * var(--size));
+	container-type: size;
+	isolation: isolate;
+	border-image-source: none;
+}
+
+[data-layout="grid"] > .simplebox:not([data-corner])::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	left: var(--frame-x);
+	top: var(--frame-y);
+	width: var(--frame-w);
+	height: var(--frame-h);
+	box-sizing: border-box;
+	border-image: url(../elements/box_1.png) 95 82 fill / calc(3mm * var(--borderScale)) stretch;
+	pointer-events: none;
+}
+
+[data-layout="grid"] > .simplebox:not([data-corner]) > .boxLabelInside {
+	top: calc(var(--frame-y) + 1mm);
+	left: var(--frame-x);
+	right: calc(100% - var(--frame-x) - var(--frame-w));
+}
+
+[data-layout="grid"] > .simplebox:not([data-corner]) > .boxLabelOutside {
+	top: calc(var(--frame-y) - 1.9mm);
+	left: var(--frame-x);
+	width: var(--frame-w);
+}
+
+[data-layout="grid"] > .simplebox:not([data-corner]) > .simplebox {
+	right: calc(100% - var(--frame-x) - var(--frame-w) * 0.9);
+	bottom: calc(100% - var(--frame-y) - var(--frame-h) * 0.9);
+}

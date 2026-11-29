@@ -139,6 +139,14 @@
     (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
     (isFeature(element.parentElement) || isBanner(element.parentElement));
   const embedded = element => !!element?.matches(".spell_slots") && isFeature(element.parentElement);
+  // Only the simple box may be laid out by a container; the other small boxes look wrong there and only attach.
+  const attachOnlySelector = ".levelbox,.smallbox";
+  const attachOnlyError = "This box can only be attached: drop it on a feature box or banner, or select one first.";
+
+  function freeSide(host) {
+    const used = Array.from(host.children).filter(attached).map(child => child.getAttribute("data-corner") || "right");
+    return (isBanner(host) ? ["left", "right"] : ["right", "left"]).find(side => !used.includes(side)) || "right";
+  }
 
   function embedSlots(block, feature) {
     if (layout.isContainer(feature)) {
@@ -688,6 +696,13 @@
     button.draggable = true;
     button.addEventListener("click", () => guarded(() => change(() => {
       const block = newBlock(index);
+      if (block.matches(attachOnlySelector)) {
+        const host = isFeature(selected) || isBanner(selected) ? selected :
+          attached(selected) || embedded(selected) ? selected.parentElement : null;
+        if (!host) throw new Error(attachOnlyError);
+        attach(block, host, freeSide(host));
+        return;
+      }
       if (block.matches(".spell_slots") && (isFeature(selected) || embedded(selected))) {
         embedSlots(block, embedded(selected) ? selected.parentElement : selected);
         return;
@@ -770,6 +785,7 @@
       const rect = host.getBoundingClientRect();
       return { feature: host, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
+    if (block ? block.matches(attachOnlySelector) : template.selector !== ".simplebox" && badge) return null;
     let zone = event.target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
@@ -849,7 +865,12 @@
     const palette = drag.palette;
     drag = null;
     clearDrop();
-    if (!target) { notify("Drop on a page or container.", true); return; }
+    if (!target) {
+      const only = block ? block.matches(attachOnlySelector) :
+        palette !== undefined && newBlock(palette).matches(attachOnlySelector);
+      notify(only ? attachOnlyError : "Drop on a page or container.", true);
+      return;
+    }
     guarded(() => {
       if (target.feature) {
         change(() => target.content ? embedSlots(block || newBlock(palette), target.feature) :
