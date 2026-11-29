@@ -1,0 +1,7 @@
+.spell_slots {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-evenly;
+	gap: 1mm;
+	min-height: 6mm;
+}

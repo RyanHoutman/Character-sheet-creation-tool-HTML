@@ -47,6 +47,13 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Drag a level box (from **Add** or with the blue handle) onto a feature box to snap it to the top left or top right
   corner, whichever half you drop on. **Left**/**Right** switch the corner; drag it onto a container to detach it.
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
+- **Spell slots** adds only the slot bubbles, without a frame. Drag them into a feature box or another container,
+  or select a feature box before clicking **Add > Spell slots**. The frame and bubbles can be selected and moved separately.
+  In **Selected**, choose **Caster type** (Full, Half, Third, or Warlock) and **Class level** (1-20).
+  Bubbles update using the 2024 single-class progression; Artificers use the Half caster type. Each slot level has
+  its own column, arranged side by side.
+  Warlock shows Pact Magic slots only, not Mystic Arcanum. Third casters have no slots before level 3.
+  Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
 
 ### Layout: containers, columns and fractions
 

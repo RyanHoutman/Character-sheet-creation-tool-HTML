@@ -7,7 +7,7 @@
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".levelbox", ".shieldbox", ".namebanner", "[data-layout]"
+    ".simplebox", ".levelbox", ".shieldbox", ".spell_slots", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
@@ -16,6 +16,7 @@
   ].join(",");
   const stacked = ["textbox_stacked_top", "textbox_stacked_middle", "textbox_stacked_bottom", "textbox_stacked_lone"];
   const inventory = window.SheetInventory;
+  const spellSlots = window.SheetSpellSlots;
   const pages = () => Array.from(document.querySelectorAll(".page"));
   const roots = () => pages().map(page => page.querySelector(".page_cutout")).filter(Boolean);
   let editing = false;
@@ -122,6 +123,19 @@
   const isFeature = element => !!element?.matches(featureSelector);
   // A level box snapped into a corner of a feature box rather than laid out by a container.
   const attached = element => !!element?.matches(".levelbox") && isFeature(element.parentElement);
+  const embedded = element => !!element?.matches(".spell_slots") && isFeature(element.parentElement);
+
+  function embedSlots(block, feature) {
+    if (layout.isContainer(feature)) {
+      move(block, feature);
+      return;
+    }
+    const oldParent = block.parentElement;
+    layout.setPlace(block, feature, { x: 1, y: 1, w: 1, h: 1 });
+    feature.appendChild(block);
+    if (oldParent && oldParent !== feature) reconcile(oldParent);
+    select(block);
+  }
 
   function attach(block, feature, corner) {
     if (!["left", "right"].includes(corner)) throw new Error("Choose the left or right corner.");
@@ -144,14 +158,15 @@
     ui.querySelector('[data-action="download"]').disabled = saving;
     const movable = !!container(selected);
     const corner = attached(selected);
-    for (const action of ["up", "down", "duplicate"]) {
+    for (const action of ["up", "down"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable;
     }
     for (const action of ["left", "right"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable && !corner;
     }
-    ui.querySelector('[data-action="remove"]').disabled = !movable && !corner;
-    ui.querySelector('[data-action="parent"]').disabled = !movable && !corner;
+    ui.querySelector('[data-action="duplicate"]').disabled = !movable && !embedded(selected);
+    ui.querySelector('[data-action="remove"]').disabled = !movable && !corner && !embedded(selected);
+    ui.querySelector('[data-action="parent"]').disabled = !movable && !corner && !embedded(selected);
     ui.querySelector(".se-convert").hidden = !roots().some(root => !layout.isContainer(root));
     positionHandle();
   }
@@ -207,7 +222,7 @@
   // The innermost element that is laid out by a container, or the page itself.
   function selectable(node) {
     for (let element = node; element && !element.matches(".page"); element = element.parentElement) {
-      if (isRoot(element) || attached(element)) return element;
+      if (isRoot(element) || attached(element) || embedded(element)) return element;
       if (container(element) && layout.items(element.parentElement).includes(element)) return element;
     }
     return node?.closest(".page")?.querySelector(".page_cutout") || null;
@@ -247,14 +262,14 @@
   }
 
   function positionHandle() {
-    const corner = editing && attached(selected) && !resize;
+    const nested = editing && (attached(selected) || embedded(selected)) && !resize;
     const movable = editing && !!container(selected) && !resize;
-    handle.hidden = !movable && !corner;
+    handle.hidden = !movable && !nested;
     edges.forEach(edge => {
       const stack = layout.mode(container(selected) || document.body) === "stack";
       edge.hidden = !movable || (stack && edge.dataset.edge !== "e");
     });
-    if (!movable && !corner) return;
+    if (!movable && !nested) return;
     const rect = selected.getBoundingClientRect();
     handle.style.left = `${Math.max(0, rect.left)}px`;
     handle.style.top = `${Math.max(58, rect.top - 27)}px`;
@@ -417,6 +432,38 @@
       field.addEventListener("change", () => guarded(() => change(() => {
         level.textContent = field.value.trim();
       })));
+    }
+    if (selected.matches(".spell_slots")) {
+      const block = selected;
+      const label = document.createElement("label");
+      label.append("Caster type");
+      const caster = document.createElement("select");
+      caster.setAttribute("aria-label", "Caster type");
+      for (const [value, text] of spellSlots.casters) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        caster.appendChild(option);
+      }
+      caster.value = block.getAttribute("data-caster") === "artificer" ? "half" : block.getAttribute("data-caster");
+      label.appendChild(caster);
+      layoutPanel.appendChild(label);
+      const level = input("Class level", block.getAttribute("data-level"), layoutPanel);
+      level.type = "number";
+      level.min = "1";
+      level.max = "20";
+      const update = () => guarded(() => change(() => {
+        spellSlots.counts(caster.value, Number(level.value));
+        block.setAttribute("data-caster", caster.value);
+        block.setAttribute("data-level", level.value);
+        spellSlots.render(block);
+      }));
+      caster.addEventListener("change", update);
+      level.addEventListener("change", update);
+      const note = document.createElement("p");
+      note.textContent = caster.value === "warlock" ? "2024 Pact Magic slots; Mystic Arcanum is separate." :
+        "2024 single-class spell slots. Class level is not a multiclass caster level.";
+      layoutPanel.appendChild(note);
     }
     const parent = container(selected);
     const grid = parent && layout.mode(parent) === "grid";
@@ -598,6 +645,7 @@
     const template = document.createElement("template");
     template.innerHTML = window.SheetEditorTemplates[index].html;
     const block = template.content.firstElementChild;
+    if (block.matches(".spell_slots")) spellSlots.render(block);
     for (const section of block.querySelectorAll("inventory-section")) inventory.renderSection(section);
     return block;
   }
@@ -605,8 +653,9 @@
   // Where clicked palette entries go: the selected container, or the container of the selected block.
   function insertionTarget() {
     if (layout.isContainer(selected)) return { zone: selected };
-    const zone = container(selected);
-    if (zone) return { zone, before: selected.nextElementSibling };
+    const block = embedded(selected) && !container(selected) ? selected.parentElement : selected;
+    const zone = container(block);
+    if (zone) return { zone, before: block.nextElementSibling };
     const root = roots().find(layout.isContainer);
     if (!root) throw new Error("Convert the layout first.");
     return { zone: root };
@@ -617,8 +666,13 @@
     button.textContent = template.name;
     button.draggable = true;
     button.addEventListener("click", () => guarded(() => change(() => {
+      const block = newBlock(index);
+      if (block.matches(".spell_slots") && (isFeature(selected) || embedded(selected))) {
+        embedSlots(block, embedded(selected) ? selected.parentElement : selected);
+        return;
+      }
       const { zone, before } = insertionTarget();
-      move(newBlock(index), zone, { before });
+      move(block, zone, { before });
     })));
     button.addEventListener("dragstart", event => {
       finishText();
@@ -639,8 +693,11 @@
   function dropTarget(event, block) {
     const levelbox = block ? block.matches(".levelbox") :
       window.SheetEditorTemplates[drag.palette].selector === ".levelbox";
-    const feature = levelbox && event.target.closest?.(featureSelector);
+    const slots = block ? block.matches(".spell_slots") :
+      window.SheetEditorTemplates[drag.palette].selector === ".spell_slots";
+    const feature = (levelbox || slots) && event.target.closest?.(featureSelector);
     if (feature && feature.closest(".page") && !block?.contains(feature)) {
+      if (slots) return { feature, content: true };
       const rect = feature.getBoundingClientRect();
       return { feature, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
@@ -669,6 +726,15 @@
     drop = target;
     if (target.feature) {
       const rect = target.feature.getBoundingClientRect();
+      if (target.content) {
+        Object.assign(preview.style, {
+          left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`
+        });
+        preview.classList.remove("se-invalid");
+        preview.textContent = "Spell slots";
+        preview.hidden = false;
+        return;
+      }
       const size = 8 * 96 / 25.4;
       Object.assign(preview.style, {
         left: `${target.corner === "left" ? rect.left : rect.right - size}px`, top: `${rect.top - 2 * 96 / 25.4}px`,
@@ -715,7 +781,8 @@
     if (!target) { notify("Drop on a page or container.", true); return; }
     guarded(() => {
       if (target.feature) {
-        change(() => attach(block || newBlock(palette), target.feature, target.corner));
+        change(() => target.content ? embedSlots(block || newBlock(palette), target.feature) :
+          attach(block || newBlock(palette), target.feature, target.corner));
         return;
       }
       if (layout.mode(target.zone) === "grid" && !target.spot) throw new Error("That cell is already used. Drop on an empty cell.");
@@ -756,6 +823,11 @@
     if (text.closest("inventory-section,inventory-line")) {
       select(text.closest("inventory-section,inventory-line"));
       notify("Edit generated inventory through the inventory panel.");
+      return;
+    }
+    if (text.closest(".spell_slots")) {
+      select(text.closest(".spell_slots"));
+      notify("Edit spell slots through Caster type and Class level in Selected.");
       return;
     }
     if (text.querySelector(blockSelector + ",img,script")) return;
@@ -1095,15 +1167,15 @@
           select(null);
           if (problems.length) notify(`Converted; ${problems.length} container(s) kept their old layout.`, true);
         }); break;
-        case "parent": select(attached(selected) ? selected.parentElement : selectable(container(selected)) || null); break;
-        case "remove": if (container(selected) || attached(selected)) change(() => {
+        case "parent": select(attached(selected) || embedded(selected) ? selected.parentElement : selectable(container(selected)) || null); break;
+        case "remove": if (container(selected) || attached(selected) || embedded(selected)) change(() => {
           const parent = selected.parentElement;
           selected.remove();
           reconcile(parent);
           select(parent);
         }); break;
-        case "duplicate": if (container(selected)) change(() => {
-          const parent = container(selected);
+        case "duplicate": if (container(selected) || embedded(selected)) change(() => {
+          const parent = container(selected) || selected.parentElement;
           const value = layout.place(selected);
           const copy = duplicate(selected);
           if (layout.mode(parent) === "grid") {

@@ -24,6 +24,7 @@ document.head.insertAdjacentHTML("beforeend", `
 <!-- Layout rules for certain specific goal groupings -->
 <link rel="stylesheet" href="stylesheets/containers.css"/>
 <link rel="stylesheet" href="stylesheets/columns.css"/>
+<link rel="stylesheet" href="stylesheets/spellslot_column.css"/>
 <link rel="stylesheet" href="stylesheets/statbox.css"/>
 <link rel="stylesheet" href="stylesheets/skill_banner.css"/>
 <link rel="stylesheet" href="stylesheets/hpbox.css"/>
@@ -46,7 +47,7 @@ Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).filter(link
 
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    for (const file of ["inventory_sections.js", "inventory_catalog.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
+    for (const file of ["inventory_sections.js", "inventory_catalog.js", "spell_slots.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
       if (file === "inventory_sections.js" && window.SheetInventory) continue;
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");

@@ -707,6 +707,148 @@ class SheetEditorTests(unittest.TestCase):
         self.page.get_by_label("Type", exact=True).select_option("")
         self.assertTrue(self.page.locator(".se-selected").evaluate("el => el.classList.contains('textbox_stacked_top')"))
 
+    def test_spell_slot_caster_progressions_and_invalid_levels(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.button("Spell slots").click()
+        slots = self.page.locator(".se-selected")
+        cases = [
+            ("full", 1, [2]), ("full", 3, [4, 2]), ("full", 5, [4, 3, 2]),
+            ("full", 17, [4, 3, 3, 3, 2, 1, 1, 1, 1]),
+            ("full", 18, [4, 3, 3, 3, 3, 1, 1, 1, 1]),
+            ("full", 19, [4, 3, 3, 3, 3, 2, 1, 1, 1]),
+            ("full", 20, [4, 3, 3, 3, 3, 2, 2, 1, 1]),
+            ("half", 1, [2]), ("half", 3, [3]), ("half", 5, [4, 2]),
+            ("half", 17, [4, 3, 3, 3, 1]), ("half", 20, [4, 3, 3, 3, 2]),
+            ("third", 2, []), ("third", 3, [2]), ("third", 4, [3]),
+            ("third", 7, [4, 2]), ("third", 13, [4, 3, 2]), ("third", 20, [4, 3, 3, 1]),
+            ("warlock", 1, [1]), ("warlock", 2, [2]), ("warlock", 3, [0, 2]),
+            ("warlock", 9, [0, 0, 0, 0, 2]), ("warlock", 11, [0, 0, 0, 0, 3]),
+            ("warlock", 16, [0, 0, 0, 0, 3]), ("warlock", 17, [0, 0, 0, 0, 4])
+        ]
+        for caster, level, expected in cases:
+            with self.subTest(caster=caster, level=level):
+                self.page.get_by_label("Caster type", exact=True).select_option(caster)
+                field = self.page.get_by_label("Class level", exact=True)
+                field.fill(str(level))
+                field.dispatch_event("change")
+                actual = slots.evaluate("""el => {
+                  const result = Array(9).fill(0);
+                  for (const column of el.querySelectorAll('.spellslot_column')) {
+                    result[Number(column.dataset.slotLevel) - 1] = column.querySelectorAll('img').length;
+                  }
+                  return result;
+                }""")
+                self.assertEqual(actual, expected + [0] * (9 - len(expected)))
+                self.assertEqual(slots.locator(".spellslot_column").count(), sum(count > 0 for count in expected))
+                self.assertEqual(slots.locator(".textbox_big,.textbox_stacked_lone").count(), 0)
+        options = self.page.get_by_label("Caster type", exact=True).locator("option").all_text_contents()
+        self.assertEqual(options, ["Full caster", "Half caster", "Third caster", "Warlock"])
+        self.page.get_by_label("Caster type", exact=True).select_option("full")
+        self.page.get_by_label("Class level", exact=True).fill("20")
+        self.page.get_by_label("Class level", exact=True).dispatch_event("change")
+        columns = slots.locator(".spellslot_column")
+        positions = columns.evaluate_all("""items => items.map(item => {
+          const rect = item.getBoundingClientRect();
+          return { center: rect.left + rect.width / 2, top: rect.top };
+        })""")
+        self.assertEqual(len(positions), 9)
+        self.assertTrue(all(abs(item["top"] - positions[0]["top"]) < 1 for item in positions))
+        self.assertTrue(all(left["center"] < right["center"] for left, right in zip(positions, positions[1:])))
+        self.page.get_by_label("Caster type", exact=True).select_option("warlock")
+        self.page.get_by_label("Class level", exact=True).fill("17")
+        self.page.get_by_label("Class level", exact=True).dispatch_event("change")
+        before = slots.inner_html()
+        for invalid in ("0", "21", "1.5", ""):
+            field = self.page.get_by_label("Class level", exact=True)
+            field.fill(invalid)
+            field.dispatch_event("change")
+            self.assertIn("whole number from 1 to 20", self.page.locator(".se-status").text_content())
+            self.assertEqual(slots.get_attribute("data-level"), "17")
+            self.assertEqual(slots.inner_html(), before)
+
+    def test_spell_slot_bubbles_move_independently_and_save(self):
+        self.open(Path("index.html"))
+        self.edit()
+        default = self.page.locator(".spell_slots").first
+        frame = default.locator("..")
+        frame.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Feature box")
+        self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
+        default.locator("img").first.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Spell slots")
+        self.assertEqual(self.page.get_by_label("Class level", exact=True).input_value(), "20")
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        zone = self.page.locator(".se-selected")
+        self.button("Spell slots").drag_to(zone, target_position={"x": 20, "y": 20})
+        slots = self.page.locator(".spell_slots[data-level='1']").last
+        self.assertTrue(slots.evaluate("el => el.parentElement.classList.contains('shadowbox')"))
+        self.assertEqual(slots.evaluate("el => getComputedStyle(el).borderImageSource"), "none")
+        self.assertEqual(slots.locator("img").count(), 2)
+        self.page.get_by_label("Class level", exact=True).fill("5")
+        self.page.get_by_label("Class level", exact=True).dispatch_event("change")
+        slots = self.page.locator(".spell_slots[data-level='5']")
+        self.assertEqual(slots.locator("img").count(), 9)
+        self.page.locator(".se-handle").drag_to(frame, target_position={"x": 20, "y": 20})
+        self.assertEqual(frame.locator(":scope > .spell_slots").count(), 2)
+        self.assertEqual(frame.locator(":scope > .boxLabelInside").text_content(), "Spellslots")
+        self.button("Duplicate").click()
+        self.assertEqual(frame.locator(".spell_slots[data-level='5']").count(), 2)
+        self.button("Remove").click()
+        self.button("Undo").click()
+        self.assertEqual(frame.locator(".spell_slots[data-level='5']").count(), 2)
+        self.button("Redo").click()
+        slots = frame.locator(".spell_slots[data-level='5']")
+        slots.dispatch_event("click")
+        self.button("Select parent").click()
+        self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
+        self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_lone")
+        self.assertEqual(frame.locator(".spell_slots[data-level='5']").count(), 1)
+        self.page.get_by_label("Type", exact=True).select_option("textbox_big")
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        destination = self.page.locator(".shadowbox[data-layout='grid']").last
+        slots.dispatch_event("click")
+        self.page.locator(".se-handle").drag_to(destination, target_position={"x": 20, "y": 20})
+        self.assertEqual(frame.locator(":scope > .spell_slots").count(), 1)
+        self.assertTrue(self.page.locator(".spell_slots[data-level='5']").evaluate(
+            "el => el.parentElement.classList.contains('shadowbox')"))
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        slots = self.page.locator(".spell_slots[data-level='5']")
+        slots.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Spell slots")
+        self.assertEqual(self.page.get_by_label("Caster type", exact=True).input_value(), "full")
+        self.assertEqual(self.page.get_by_label("Class level", exact=True).input_value(), "5")
+        self.assertEqual(slots.locator("img").count(), 9)
+        self.assertTrue(slots.locator("img").evaluate_all("images => images.every(img => img.naturalWidth > 0)"))
+        self.page.emulate_media(media="print")
+        self.assertEqual(slots.evaluate("el => getComputedStyle(el).borderImageSource"), "none")
+        self.assertGreater(slots.bounding_box()["height"], 0)
+
+    def test_spell_slots_can_be_added_to_feature_without_replacing_text(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.add_fancy()
+        feature = self.page.locator(".se-selected")
+        self.button("Spell slots").click()
+        self.assertEqual(self.page.locator(".se-selected").evaluate("el => el.parentElement.querySelector('.text').textContent"),
+                         "Feature description")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Spell slots")
+        self.page.locator(".spell_slots[data-level='1']").last.locator(".header").dblclick()
+        self.assertEqual(self.page.locator("[data-se-text]").count(), 0)
+        self.button("Remove").click()
+        self.assertEqual(feature.locator(".spell_slots").count(), 0)
+        self.assertEqual(feature.locator(":scope > .text").text_content(), "Feature description")
+
     def test_feature_standalone_fancy_switching_and_level_box(self):
         self.open(Path("index.html"))
         self.edit()
@@ -903,9 +1045,11 @@ class SheetEditorTests(unittest.TestCase):
         level.dispatch_event("click")
         self.button("Select parent").click()
         self.assertTrue(self.page.locator(".se-selected").evaluate("el => el.classList.contains('textbox_stacked_top')"))
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        destination = self.page.locator(".shadowbox[data-layout='grid']").last
         level.dispatch_event("click")
-        columns = self.page.locator(".page_cutout > grid-container")
-        self.page.locator(".se-handle").drag_to(columns.nth(2), target_position={"x": 100, "y": 100})
+        self.page.locator(".se-handle").drag_to(destination, target_position={"x": 20, "y": 20})
         moved = self.page.locator(".levelbox")
         self.assertIsNone(moved.get_attribute("data-corner"))
         self.assertFalse(moved.evaluate("el => /stacked/.test(el.parentElement.className)"))

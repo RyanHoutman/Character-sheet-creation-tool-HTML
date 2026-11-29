@@ -11,7 +11,7 @@
   ];
   window.SheetEditorTemplates = [
     { name: "Grid container", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
-    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line,.spell_line,.spellslot_column,inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
+    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line,.spell_line,inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
     { name: "Level box", selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level">L</div></div>' },
     { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>
       `<div class="statbox"><div class="boxLabelInside"><b>${stat}</b></div><dl class="skills"><dt class="savingThrowProf">${stat} Saving Throw</dt>${skills.map(skill => `<dt class="skillProf">${skill}</dt>`).join("")}</dl></div>`).join("")}</div>` },
@@ -19,7 +19,7 @@
     { name: "HP and AC", selector: ":is(.shadowbox,shadow-box):has(> .hpbox)", html: `<div class="shadowbox" style="grid-template-columns: 1fr max-content"><div class="textbox_paper hpbox">${["Maximum hitpoints", "Current hitpoints", "Temporary hitpoints"].map(text => `<div class="simplebox"><div class="boxLabelOutside">${text}</div></div>`).join("")}</div><div class="shieldbox"><div class="boxLabelInside"><b>AC</b></div></div></div>` },
     { name: "Shadowbox", selector: ".shadowbox,shadow-box", html: '<div class="shadowbox" data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
     { name: "Attacks", selector: ":is(.textbox_big,textbox-big):has(> .weapon_line)", html: `<div class="textbox_big" data-layout="stack" style="--cols: 1">${label("Attacks")}<div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div>${weaponRow.repeat(3)}</div>` },
-    { name: "Spell slots", selector: ":is(.textbox_big,textbox-big):has(> .spellslot_column)", html: `<div class="textbox_big" style="grid-template-columns:repeat(9,max-content);justify-content:space-evenly">${label("Spell slots")}${Array.from({ length: 9 }, (_, i) => `<div class="spellslot_column"><div class="header">${i + 1}</div>${'<img src="elements/Checkbox_dubble.png">'.repeat(i < 2 ? 3 : 1)}</div>`).join("")}</div>` },
+    { name: "Spell slots", selector: ".spell_slots", html: '<div class="spell_slots" data-caster="full" data-level="1"></div>' },
     { name: "Prepared spells", selector: ":is(.textbox_big,textbox-big):has(> .spell_line)", html: `<div class="textbox_big" data-layout="stack" style="--cols: 2">${label("Prepared spells")}${spellRow.repeat(10)}</div>` },
     { name: "Spell row", selector: ".spell_line", html: spellRow },
     { name: "Attack row", selector: ".weapon_line", html: weaponRow },
