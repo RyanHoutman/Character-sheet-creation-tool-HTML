@@ -7,7 +7,7 @@
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".levelbox", ".shieldbox", ".spell_slots", ".namebanner", "[data-layout]"
+    ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
@@ -114,6 +114,17 @@
   function snapshot() {
     return pages().map(page => clean(page.cloneNode(true)).outerHTML);
   }
+  // Older banners draw their box as a bare image; turn it into an attached small box so it can be edited.
+  for (const image of document.querySelectorAll(".page .skill_banner > img:is(.tag1,.tag2,.tag3)")) {
+    const box = document.createElement("div");
+    box.className = "smallbox";
+    box.setAttribute("data-corner", "left");
+    const level = document.createElement("div");
+    level.className = "level";
+    image.replaceWith(box);
+    image.removeAttribute("class");
+    box.append(image, level);
+  }
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
@@ -121,8 +132,12 @@
   const isRoot = element => !!element?.matches(".page_cutout");
   const featureSelector = window.SheetEditorTemplates.find(entry => entry.name === "Feature box").selector;
   const isFeature = element => !!element?.matches(featureSelector);
-  // A level box snapped into a corner of a feature box rather than laid out by a container.
-  const attached = element => !!element?.matches(".levelbox") && isFeature(element.parentElement);
+  // Small boxes snapped into a corner of a feature box or a side of a banner rather than laid out by a container.
+  const badgeSelector = ".levelbox,.smallbox,.simplebox";
+  const isBanner = element => !!element?.matches(".skill_banner");
+  const attached = element => !!element?.matches(badgeSelector) &&
+    (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
+    (isFeature(element.parentElement) || isBanner(element.parentElement));
   const embedded = element => !!element?.matches(".spell_slots") && isFeature(element.parentElement);
 
   function embedSlots(block, feature) {
@@ -137,16 +152,17 @@
     select(block);
   }
 
-  function attach(block, feature, corner) {
-    if (!["left", "right"].includes(corner)) throw new Error("Choose the left or right corner.");
-    const taken = Array.from(feature.children).find(child =>
-      child !== block && child.matches(".levelbox") && (child.getAttribute("data-corner") || "right") === corner);
-    if (taken) throw new Error(`The top ${corner} corner already has a level box.`);
+  function attach(block, target, corner) {
+    if (!["left", "right"].includes(corner)) throw new Error("Choose the left or right side.");
+    const taken = Array.from(target.children).find(child => child !== block && attached(child) &&
+      (child.getAttribute("data-corner") || "right") === corner);
+    if (taken) throw new Error(isBanner(target) ? `The ${corner} side of the banner already has a box.` :
+      `The top ${corner} corner already has a box.`);
     const oldParent = block.parentElement;
-    layout.setPlace(block, feature, { x: 1, y: 1, w: 1, h: 1 });
+    layout.setPlace(block, target, { x: 1, y: 1, w: 1, h: 1 });
     block.setAttribute("data-corner", corner);
-    feature.appendChild(block);
-    if (oldParent && oldParent !== feature) reconcile(oldParent);
+    target.appendChild(block);
+    if (oldParent && oldParent !== target) reconcile(oldParent);
     select(block);
   }
 
@@ -425,11 +441,16 @@
         if (shadowbox && layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
       })));
     }
-    if (selected.matches(".levelbox")) {
+    if (selected.matches(".levelbox,.smallbox")) {
       const box = selected;
-      const level = box.querySelector(":scope > .level");
-      const field = input("Level", level.textContent.trim(), layoutPanel);
+      let level = box.querySelector(":scope > .level");
+      const field = input("Text", level?.textContent.trim() || "", layoutPanel);
       field.addEventListener("change", () => guarded(() => change(() => {
+        if (!level) {
+          level = document.createElement("div");
+          level.className = "level";
+          box.appendChild(level);
+        }
         level.textContent = field.value.trim();
       })));
     }
@@ -661,7 +682,7 @@
     return { zone: root };
   }
 
-  for (const [index, template] of window.SheetEditorTemplates.entries()) {
+  function paletteButton(index, template) {
     const button = document.createElement("button");
     button.textContent = template.name;
     button.draggable = true;
@@ -680,8 +701,56 @@
       event.dataTransfer.setData("text/plain", template.name);
       event.dataTransfer.effectAllowed = "copy";
     });
-    ui.querySelector(".se-palette").appendChild(button);
+    return button;
   }
+
+  // Grouped entries open as a list beside the sidebar instead of filling the Add panel.
+  const groups = new Map();
+  function placeFlyout(group) {
+    const top = group.tab.getBoundingClientRect().top;
+    group.list.style.top = `${Math.max(58, Math.min(top, window.innerHeight - group.list.offsetHeight - 8))}px`;
+  }
+  function closeFlyouts(except) {
+    for (const group of groups.values()) {
+      if (group === except) continue;
+      group.list.hidden = true;
+      group.tab.setAttribute("aria-expanded", "false");
+    }
+  }
+  for (const [index, template] of window.SheetEditorTemplates.entries()) {
+    if (!template.group) {
+      ui.querySelector(".se-palette").appendChild(paletteButton(index, template));
+      continue;
+    }
+    if (!groups.has(template.group)) {
+      const id = `se-group-${groups.size}`;
+      const tab = document.createElement("button");
+      tab.className = "se-tab";
+      tab.textContent = template.group;
+      tab.setAttribute("aria-expanded", "false");
+      tab.setAttribute("aria-controls", id);
+      const list = document.createElement("section");
+      list.className = "se-panel se-flyout";
+      list.id = id;
+      list.hidden = true;
+      list.setAttribute("aria-label", template.group);
+      list.innerHTML = `<h2>${template.group}</h2><div class="se-palette"></div>`;
+      const group = { tab, list };
+      tab.addEventListener("click", () => {
+        closeFlyouts(group);
+        list.hidden = !list.hidden;
+        tab.setAttribute("aria-expanded", String(!list.hidden));
+        if (!list.hidden) placeFlyout(group);
+      });
+      groups.set(template.group, group);
+      ui.querySelector(".se-palette").appendChild(tab);
+      sidebar.appendChild(list);
+    }
+    groups.get(template.group).list.querySelector(".se-palette").appendChild(paletteButton(index, template));
+  }
+  sidebar.addEventListener("scroll", () => {
+    for (const group of groups.values()) if (!group.list.hidden) placeFlyout(group);
+  });
 
   handle.addEventListener("dragstart", event => {
     finishText();
@@ -691,15 +760,15 @@
   });
 
   function dropTarget(event, block) {
-    const levelbox = block ? block.matches(".levelbox") :
-      window.SheetEditorTemplates[drag.palette].selector === ".levelbox";
-    const slots = block ? block.matches(".spell_slots") :
-      window.SheetEditorTemplates[drag.palette].selector === ".spell_slots";
-    const feature = (levelbox || slots) && event.target.closest?.(featureSelector);
-    if (feature && feature.closest(".page") && !block?.contains(feature)) {
-      if (slots) return { feature, content: true };
-      const rect = feature.getBoundingClientRect();
-      return { feature, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
+    const template = block ? null : window.SheetEditorTemplates[drag.palette];
+    const badge = block ? block.matches(badgeSelector) : !!template.badge;
+    const slots = block ? block.matches(".spell_slots") : template.selector === ".spell_slots";
+    const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
+      (slots && event.target.closest?.(featureSelector));
+    if (host && host.closest(".page") && !block?.contains(host)) {
+      if (slots) return { feature: host, content: true };
+      const rect = host.getBoundingClientRect();
+      return { feature: host, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
     let zone = event.target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
@@ -735,9 +804,11 @@
         preview.hidden = false;
         return;
       }
-      const size = 8 * 96 / 25.4;
+      const banner = isBanner(target.feature);
+      const size = banner ? rect.height : 8 * 96 / 25.4;
       Object.assign(preview.style, {
-        left: `${target.corner === "left" ? rect.left : rect.right - size}px`, top: `${rect.top - 2 * 96 / 25.4}px`,
+        left: `${target.corner === "left" ? rect.left : rect.right - size}px`,
+        top: `${banner ? rect.top : rect.top - 2 * 96 / 25.4}px`,
         width: `${size}px`, height: `${size}px`
       });
       preview.classList.remove("se-invalid");
@@ -865,7 +936,7 @@
       event.preventDefault();
       ui.querySelector(`[data-action="${event.key.toLowerCase() === "y" || event.shiftKey ? "redo" : "undo"}"]`).click();
     }
-    if (event.key === "Escape") { finishText(); select(null); }
+    if (event.key === "Escape") { finishText(); select(null); closeFlyouts(); }
   });
 
   function selectedInventory() {
@@ -1150,6 +1221,7 @@
           editing = !editing;
           document.body.classList.toggle("se-editing", editing);
           sidebar.hidden = !editing;
+          closeFlyouts();
           selected?.classList.toggle("se-selected", editing);
           event.target.textContent = editing ? "Preview sheet" : "Edit sheet";
           refresh();

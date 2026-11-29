@@ -42,10 +42,16 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - Feature boxes have **Type** and **Title** options. Type can be **Top**, **Middle**, **Bottom**, **Standalone**, or
   **Standalone fancy** (the former Text box); **Automatic** adjusts stacked borders. Explicit types survive moving and duplicating.
   Clear Title to remove it.
-- Add a **Level box** separately from the **Add** panel. Move, duplicate, or remove it like any other element;
-  edit its **Level** value in **Selected**, or double-click its text. Clear Level to leave a blank box.
-  Drag a level box (from **Add** or with the blue handle) onto a feature box to snap it to the top left or top right
-  corner, whichever half you drop on. **Left**/**Right** switch the corner; drag it onto a container to detach it.
+- **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
+  attached small box when the editor opens.
+- The **Simple box** tab in **Add** opens a list beside the sidebar with **Simple box**, **Circle box**, **Square box**,
+  **Ornate box**, and **Level box**. Click one to add it to the selected container, or drag it onto the page.
+  Move, duplicate, or remove it like any other element; edit its **Text** value (empty by default) in **Selected**, or
+  double-click its text.
+  Drag a small box (from the list or with the blue handle) onto a feature box to snap it to the top left or top right
+  corner, or onto a banner to attach it to its left or right side, whichever half you drop on. Each corner or side
+  holds one box. **Left**/**Right** switch sides; drag it onto a container to detach it.
+  A simple box is full size in a container, as tall as the banner on a banner, and level-box size in a feature corner.
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
 - **Spell slots** adds only the slot bubbles, without a frame. Drag them into a feature box or another container,
   or select a feature box before clicking **Add > Spell slots**. The frame and bubbles can be selected and moved separately.

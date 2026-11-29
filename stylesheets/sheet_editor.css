@@ -28,6 +28,12 @@
 #sheet-editor .se-panel > h2:first-child { margin-top: 0; }
 #sheet-editor .se-palette { display: grid; gap: 5px; }
 #sheet-editor .se-palette button { text-align: left; }
+#sheet-editor .se-palette .se-tab { display: flex; justify-content: space-between; }
+#sheet-editor .se-tab::after { content: "◂"; }
+#sheet-editor .se-tab[aria-expanded="true"] { background: #dbe8f7; border-color: #1267c4; }
+#sheet-editor .se-flyout {
+  position: fixed; right: 271px; width: 170px; max-height: calc(100vh - 66px); overflow: auto;
+}
 #sheet-editor .se-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 #sheet-editor label { display: block; margin: 6px 0; }
 #sheet-editor input:not([type=checkbox]), #sheet-editor select { width: 100%; }

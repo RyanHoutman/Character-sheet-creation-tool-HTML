@@ -9,17 +9,58 @@
 .skill_banner .banner{
 	width: auto;
 	height: 66%;
-	margin: 0.15cm 0 0.15cm 0.2cm;
+	margin: 0.15cm 0;
 	border-image-source: url(../elements/box_1.png);
 	border-image-repeat: stretch;
 	border-image-slice: 95 82 fill; 
 	border-image-width: 3mm;
 
-	padding: 1mm 2mm 1mm 7mm;
+	padding: 1mm 2mm;
 
 	display: flex;
 	align-items: center;
 	justify-content: space-around;
+}
+
+/* Leave room for a box attached to either side of the banner. */
+.skill_banner:has(> [data-corner="left"], > img:is(.tag1, .tag2, .tag3)) .banner {
+	margin-left: 0.2cm;
+	padding-left: 7mm;
+}
+
+.skill_banner:has(> [data-corner="right"]) .banner {
+	margin-right: 0.2cm;
+	padding-right: 7mm;
+}
+
+/* Attached small boxes take the full banner height. */
+.skill_banner > :is(.levelbox, .smallbox, .simplebox) {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: auto;
+	height: 100%;
+	margin: 0;
+}
+
+.skill_banner > :is(.levelbox, .smallbox, .simplebox)[data-corner="right"] {
+	left: auto;
+	right: 0;
+}
+
+.skill_banner > :is(.levelbox, .smallbox) > img {
+	width: auto;
+	height: 100%;
+}
+
+.skill_banner > .smallbox:has(> img[src$="smallbox_2.png"]) {
+	top: 2.5%;
+	height: 95%;
+}
+
+.skill_banner > .simplebox {
+	width: 0.9cm;
+	border-image-width: 1.6mm;
 }
 
 .skill_banner .tag1 {

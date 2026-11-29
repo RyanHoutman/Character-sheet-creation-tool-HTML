@@ -71,18 +71,26 @@
 	border: none;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big):has(.leveltag, > .levelbox) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big):has(.leveltag, > .levelbox, > .smallbox, > .simplebox[data-corner]) {
 	margin-top: 2mm;
 }
 
-/* Level boxes dropped onto a feature box snap to its top right (default) or top left corner. */
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > .levelbox {
+/* Small boxes dropped onto a feature box snap to its top right (default) or top left corner. */
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox[data-corner]) {
 	position: absolute;
 	top: -2mm;
 	right: -0.5mm;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > .levelbox[data-corner="left"] {
+/* A simple box shrinks to the size of the other corner boxes. */
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > .simplebox[data-corner] {
+	width: 8mm;
+	height: 8mm;
+	border-image-width: 1.5mm;
+	margin: 0;
+}
+
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox)[data-corner="left"] {
 	right: auto;
 	left: -0.5mm;
 }

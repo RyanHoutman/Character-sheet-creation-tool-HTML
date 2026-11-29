@@ -1,15 +1,15 @@
-.levelbox {
+.levelbox, .smallbox {
 	width: 8mm;
 	position: relative;
 	align-self: start;
 }
 
-.levelbox > img {
+.levelbox > img, .smallbox > img {
 	display: block;
 	width: 100%;
 }
 
-.levelbox > .level {
+.levelbox > .level, .smallbox > .level {
 	position: absolute;
 	top: 1.3mm;
 	left: 1.35mm;
@@ -92,4 +92,12 @@
 	position: absolute;
 	left: -10mm;
 	top: 1.5mm;
+}
+/* Shapes other than the level box are closed, so their text sits in the middle. */
+.smallbox > .level {
+	top: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
