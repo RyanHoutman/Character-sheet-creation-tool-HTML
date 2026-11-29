@@ -170,7 +170,8 @@
 
   const container = element => element?.parentElement && layout.isContainer(element.parentElement) ? element.parentElement : null;
   const isRoot = element => !!element?.matches(".page_cutout");
-  const featureSelector = window.SheetEditorTemplates.find(entry => entry.name === "Feature box").selector;
+  const featureSelector = window.SheetEditorTemplates.filter(entry => entry.group === "Feature box")
+    .map(entry => entry.selector).join(",");
   const isFeature = element => !!element?.matches(featureSelector);
   // Small boxes snapped into a corner of a feature box or a side of a banner rather than laid out by a container.
   const badgeSelector = ".levelbox,.smallbox,.simplebox,.shieldbox";

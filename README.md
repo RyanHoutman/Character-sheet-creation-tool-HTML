@@ -36,16 +36,20 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
   The palette includes an empty **Grid container** (starting with 1 column and 1 row), **Shadowbox**, feature/text boxes, stats/skills, HP/AC,
   attacks, spell slots, prepared spells, and inventory. Select a grid container and enable **Fit content height** to make it a column.
+- The **Containers** tab in **Add** opens a list beside the sidebar with **Grid container** and **Shadowbox**.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.
 - Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
+- The **Feature box** tab in **Add** opens a list with **Stacked box** (Automatic), **Standalone box**, and
+  **Fancy standalone box**. All three start with empty text and no title. Double-click the empty text area to write,
+  and use **Title** in **Selected** to add a heading.
 - Feature boxes have **Type** and **Title** options. Type can be **Top**, **Middle**, **Bottom**, **Standalone**, or
   **Standalone fancy** (the former Text box); **Automatic** adjusts stacked borders. Explicit types survive moving and duplicating.
   Clear Title to remove it.
 - **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
   attached small box when the editor opens.
 - The **Simple box** tab in **Add** opens a list beside the sidebar with **Simple box**, **Circle box**, **Square box**,
-  **Ornate box**, **Level box**, **Shield box**, and **Max uses**. Simple boxes and shields can be placed in a container;
+  **Ornate box**, **Level box**, and **Shield box**. Simple boxes and shields can be placed in a container;
   the circle, square, ornate, and level boxes attach to a feature box or banner. Edit **Text** in **Selected**, or double-click the text on the sheet.
   For simple boxes and shields, **Text** changes the label; new boxes start with an empty label.
   Drag a small box (from the list or with the blue handle) onto a feature box to snap it to the top left or top right
@@ -58,11 +62,13 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   square span (2x2, 3x3, ...) it is the largest square that fits, centred; on any other span it stretches to fill the
   whole area.
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
+- The **Content** tab in **Add** opens a separate list beside the sidebar with **Max uses**, **Attacks** (weapon lines),
+  **Spell slots**, and **Prepared spells**.
 - **Max uses** attaches a small labelled box to the bottom right of a simple box. Select a simple box and click
   **Max uses**, or drag it onto the box. Each simple box holds one; select the tracker to edit its label, remove it,
   or drag it to another simple box. Existing nested max-uses boxes can be edited in the same way.
 - **Spell slots** adds only the slot bubbles, without a frame. Drag them into a feature box or another container,
-  or select a feature box before clicking **Add > Spell slots**. The frame and bubbles can be selected and moved separately.
+  or select a feature box before clicking **Add > Content > Spell slots**. The frame and bubbles can be selected and moved separately.
   In **Selected**, choose **Caster type** (Full, Half, Third, or Warlock) and **Class level** (1-20).
   Bubbles update using the 2024 single-class progression; Artificers use the Half caster type. Each slot level has
   its own column, arranged side by side.
@@ -74,7 +80,7 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Third casters have no slots before level 3.
   Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
 - **Attacks** adds the attack list (column headers plus rows) as one element, without a frame. Like spell slots, drag
-  it into a feature box or another container, or select a feature box before clicking **Add > Attacks**. Clicking any
+  it into a feature box or another container, or select a feature box before clicking **Add > Content > Attacks**. Clicking any
   row selects the whole list; double-click a cell to type in it. Set **Rows** (1-30) in **Selected** to add or remove
   rows at the bottom; text in the remaining rows is kept. Older sheets with loose attack headers and rows are grouped
   into an attack list automatically when opened.

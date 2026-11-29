@@ -44,20 +44,32 @@ class SheetEditorTests(unittest.TestCase):
         self.page.wait_for_selector("#sheet-editor")
 
     def button(self, name):
+        group = self.page.evaluate(
+            "name => window.SheetEditorTemplates?.find(entry => entry.name === name)?.group", name)
+        if group and group != name:
+            tab = self.page.locator(".se-tab").get_by_text(group, exact=True)
+            if tab.get_attribute("aria-expanded") != "true":
+                tab.click()
         return self.page.get_by_role("button", name=name, exact=True)
 
     def edit(self):
         self.button("Edit sheet").click()
 
     def small_box(self, name):
+        if name == "Max uses":
+            return self.button(name)
         tab = self.page.locator(".se-tab", has_text="Simple box")
         if tab.get_attribute("aria-expanded") != "true":
             tab.click()
-        return self.page.locator(".se-flyout").get_by_role("button", name=name, exact=True)
+        return self.page.locator('.se-flyout[aria-label="Simple box"]').get_by_role("button", name=name, exact=True)
 
     def add_fancy(self):
-        self.button("Feature box").click()
-        self.page.get_by_label("Type", exact=True).select_option("textbox_big")
+        self.button("Fancy standalone box").click()
+
+    def write_feature_text(self, text):
+        self.page.locator(".se-selected > .text").dblclick()
+        self.page.locator("[data-se-text]").fill(text)
+        self.page.locator(".se-selection").click()
 
     def settle(self):
         # Overlay positions follow scroll events, which fire on the next frame.
@@ -78,14 +90,14 @@ class SheetEditorTests(unittest.TestCase):
         initial_rows = self.page.locator(".spell_line").count()
         self.edit()
         columns = self.page.locator(".page_cutout > grid-container")
-        self.button("Feature box").drag_to(columns.nth(1), target_position={"x": 100, "y": 100})
-        self.assertEqual(self.page.locator(".se-selected .text").inner_text(), "Feature description")
+        self.button("Stacked box").drag_to(columns.nth(1), target_position={"x": 100, "y": 100})
+        self.assertEqual(self.page.locator(".se-selected .text").inner_text(), "")
         self.page.locator(".se-selected .text").dblclick()
         self.page.locator("[data-se-text]").fill("Edited feature")
         self.page.locator(".se-selection").click()
         self.assertEqual(self.page.locator(".se-selected .text").inner_text(), "Edited feature")
         self.button("Undo").click()
-        self.assertEqual(self.page.get_by_text("Feature description", exact=True).count(), 1)
+        self.assertEqual(self.page.locator(".se-selected > .text").text_content(), "")
         self.button("Redo").click()
         feature = self.page.locator(".textbox_stacked_lone").filter(has_text="Edited feature")
         feature.click()
@@ -230,7 +242,8 @@ class SheetEditorTests(unittest.TestCase):
     def test_file_save_success_cancellation_and_failure(self):
         self.open(Path("index.html"))
         self.edit()
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
+        self.write_feature_text("Saved feature")
         # Native picker cannot be automated in headless Edge; exercise the write contract.
         self.page.evaluate("""() => {
           window.testWritten = '';
@@ -242,7 +255,7 @@ class SheetEditorTests(unittest.TestCase):
         }""")
         self.button("Save HTML").click()
         self.page.wait_for_function("document.querySelector('.se-status').textContent.startsWith('Saved test.html')")
-        self.assertIn("Feature description", self.page.evaluate("window.testWritten"))
+        self.assertIn("Saved feature", self.page.evaluate("window.testWritten"))
         # Reload resets the selected handle, as it should.
         self.open(Path("index.html"))
         self.page.evaluate("() => { window.showSaveFilePicker = async () => { throw new DOMException('Cancelled', 'AbortError'); }; }")
@@ -276,7 +289,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.goto(url)
         self.page.wait_for_selector("#sheet-editor")
         self.edit()
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         # A real origin-private file handle exercises the browser's actual write/persistence path.
         self.page.evaluate("""async () => {
           const root = await navigator.storage.getDirectory();
@@ -291,6 +304,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.evaluate("() => { window.showSaveFilePicker = async () => { throw new Error('picker should not reopen'); }; }")
         self.edit()
         self.add_fancy()
+        self.write_feature_text("Saved feature")
         self.button("Save HTML").click()
         self.page.wait_for_function("document.querySelector('.se-status').textContent.startsWith('Saved index.html.')")
         written = self.page.evaluate("""async () => {
@@ -298,7 +312,7 @@ class SheetEditorTests(unittest.TestCase):
           return (await (await root.getFileHandle('index.html')).getFile()).text();
         }""")
         self.assertIn('class="textbox_big"', written)
-        self.assertEqual(written.count("Feature description"), 1)
+        self.assertEqual(written.count("Saved feature"), 1)
         self.assertNotIn('id="sheet-editor"', written)
         self.page.evaluate("() => { window.showSaveFilePicker = async () => { throw new DOMException('Cancelled', 'AbortError'); }; }")
         self.button("Save as…").click()
@@ -313,9 +327,9 @@ class SheetEditorTests(unittest.TestCase):
         xs = self.page.evaluate(lines, "x")
         ys = self.page.evaluate(lines, "y")
         target = {"x": (xs[2] + xs[3]) / 2 - root.bounding_box()["x"], "y": (ys[7] + ys[8]) / 2 - root.bounding_box()["y"]}
-        self.button("Feature box").drag_to(root, target_position=target)
-        added = self.page.locator(".page_cutout > *").filter(has_text="Feature description")
-        self.assertEqual(self.page.locator(".se-selected").inner_text().count("Feature description"), 1)
+        self.button("Stacked box").drag_to(root, target_position=target)
+        self.write_feature_text("Grid drop feature")
+        added = self.page.locator(".page_cutout > *").filter(has_text="Grid drop feature")
         self.assertEqual(added.evaluate(place), [3, 8, 1, 5])
         # Dragging the bottom edge snaps to the parent's row lines.
         added.evaluate("el => el.scrollIntoView({block: 'center'})")
@@ -363,7 +377,7 @@ class SheetEditorTests(unittest.TestCase):
         path = self.download()
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
-        moved = self.page.locator(".page_cutout > .textbox_stacked_lone").filter(has_text="Feature description")
+        moved = self.page.locator(".page_cutout > .textbox_stacked_lone").filter(has_text="Grid drop feature")
         self.assertEqual(moved.evaluate(place), [3, 8, 1, 2])
 
     def test_convert_legacy_layout_ids_and_unsupported_scripts(self):
@@ -448,16 +462,151 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.page.locator(".se-selected").inner_text().lower(), "speed")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Simple box")
 
+    def test_content_flyout_groups_components_and_switches_tabs(self):
+        self.open(Path("index.html"))
+        self.edit()
+        content_tab = self.page.locator(".se-tab", has_text="Content")
+        simple_tab = self.page.locator(".se-tab", has_text="Simple box")
+        content = self.page.locator('.se-flyout[aria-label="Content"]')
+        simple = self.page.locator('.se-flyout[aria-label="Simple box"]')
+        self.assertTrue(content.is_hidden())
+        self.assertEqual(content_tab.get_attribute("aria-expanded"), "false")
+        for name in ("Max uses", "Attacks", "Spell slots", "Prepared spells"):
+            self.assertEqual(self.page.locator(".se-add-panel").get_by_role("button", name=name, exact=True).count(), 0)
+            self.assertEqual(simple.get_by_role("button", name=name, exact=True).count(), 0)
+        content_tab.click()
+        self.assertTrue(content.is_visible())
+        self.assertEqual(content.locator("button").all_text_contents(),
+                         ["Max uses", "Attacks", "Spell slots", "Prepared spells"])
+        self.assertLessEqual(content.bounding_box()["x"] + content.bounding_box()["width"],
+                             self.page.locator(".se-sidebar").bounding_box()["x"])
+        simple_tab.click()
+        self.assertTrue(content.is_hidden())
+        self.assertEqual(content_tab.get_attribute("aria-expanded"), "false")
+        self.assertTrue(simple.is_visible())
+        content_tab.click()
+        self.assertTrue(simple.is_hidden())
+        self.assertEqual(simple_tab.get_attribute("aria-expanded"), "false")
+        self.assertTrue(content.is_visible())
+        content_tab.click()
+        self.assertTrue(content.is_hidden())
+        self.assertEqual(content_tab.get_attribute("aria-expanded"), "false")
+
+    def test_containers_flyout_groups_entries_and_supports_dragging(self):
+        self.open(Path("index.html"))
+        self.edit()
+        tab = self.page.locator(".se-tab", has_text="Containers")
+        content_tab = self.page.locator(".se-tab", has_text="Content")
+        flyout = self.page.locator('.se-flyout[aria-label="Containers"]')
+        self.assertTrue(flyout.is_hidden())
+        self.assertEqual(tab.get_attribute("aria-expanded"), "false")
+        for name in ("Grid container", "Shadowbox"):
+            self.assertEqual(self.page.locator(".se-add-panel").get_by_role("button", name=name, exact=True).count(), 0)
+        tab.click()
+        self.assertTrue(flyout.is_visible())
+        self.assertEqual(flyout.locator("button").all_text_contents(), ["Grid container", "Shadowbox"])
+        self.assertLessEqual(flyout.bounding_box()["x"] + flyout.bounding_box()["width"],
+                             self.page.locator(".se-sidebar").bounding_box()["x"])
+        content_tab.click()
+        self.assertTrue(flyout.is_hidden())
+        self.assertEqual(tab.get_attribute("aria-expanded"), "false")
+
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Grid container").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'container-flyout-test-zone'")
+        zone = self.page.locator("#container-flyout-test-zone")
+        for name in ("Shadowbox", "Grid container"):
+            self.button(name).drag_to(zone, target_position={"x": 20, "y": 20})
+            self.assertEqual(self.page.locator(".se-selection").text_content(), name)
+            self.assertEqual(zone.locator(":scope > [data-layout='grid']").count(), 1)
+            self.button("Undo").click()
+            self.assertEqual(zone.locator(":scope > [data-layout='grid']").count(), 0)
+
+    def test_feature_flyout_variants_start_empty_and_can_be_edited(self):
+        self.open(Path("index.html"))
+        self.edit()
+        tab = self.page.locator(".se-tab", has_text="Feature box")
+        flyout = self.page.locator('.se-flyout[aria-label="Feature box"]')
+        variants = [("Stacked box", ""), ("Standalone box", "textbox_stacked_lone"),
+                    ("Fancy standalone box", "textbox_big")]
+        self.assertTrue(flyout.is_hidden())
+        tab.click()
+        self.assertEqual(flyout.locator("button").all_text_contents(), [name for name, _ in variants])
+        self.page.locator(".se-tab", has_text="Containers").click()
+        self.assertTrue(flyout.is_hidden())
+        self.assertEqual(tab.get_attribute("aria-expanded"), "false")
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'feature-variant-host'")
+        host = self.page.locator("#feature-variant-host")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        for method in ("click", "drag"):
+            for name, expected_type in variants:
+                with self.subTest(method=method, variant=name):
+                    host.dispatch_event("click")
+                    button = self.button(name)
+                    if method == "click":
+                        button.click()
+                    else:
+                        button.drag_to(host, target_position={"x": 20, "y": 20})
+                    feature = host.locator(":scope > :is(.textbox_stacked_lone,.textbox_big)")
+                    self.assertEqual(self.page.locator(".se-selection").text_content(), name)
+                    self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), expected_type)
+                    self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
+                    self.assertEqual(feature.locator(":scope > .boxLabelInside").count(), 0)
+                    self.assertEqual(feature.locator(":scope > .text").text_content(), "")
+                    self.assertGreater(feature.locator(":scope > .text").bounding_box()["height"], 0)
+                    self.write_feature_text("Written feature")
+                    self.page.get_by_label("Title", exact=True).fill("Written title")
+                    self.page.get_by_label("Title", exact=True).press("Tab")
+                    self.assertEqual(feature.locator(":scope > .boxLabelInside b").text_content(), "Written title")
+                    self.assertEqual(feature.locator(":scope > .text").text_content(), "Written feature")
+                    self.page.get_by_label("Title", exact=True).fill("")
+                    self.page.get_by_label("Title", exact=True).press("Tab")
+                    self.assertEqual(feature.locator(":scope > .boxLabelInside").count(), 0)
+                    self.button("Remove").click()
+
+    def test_feature_quick_pick_types_survive_stacking_and_save(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'quick-pick-host'")
+        host = self.page.locator("#quick-pick-host")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.button("Stacked box").click()
+        self.button("Stacked box").click()
+        self.assertEqual(host.locator(":scope > div").evaluate_all("boxes => boxes.map(box => box.classList[0])"),
+                         ["textbox_stacked_top", "textbox_stacked_bottom"])
+        self.button("Standalone box").click()
+        self.button("Duplicate").click()
+        self.button("Up").click()
+        self.button("Fancy standalone box").click()
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        host = self.page.locator("#quick-pick-host")
+        self.assertEqual(host.locator(":scope > [data-feature-position='textbox_stacked_lone']").count(), 2)
+        self.assertEqual(host.locator(":scope > .textbox_big").count(), 1)
+        for feature in host.locator(":scope > div").all():
+            feature.dispatch_event("click")
+            expected = ("Fancy standalone box" if feature.evaluate("el => el.matches('.textbox_big')") else
+                        "Standalone box" if feature.get_attribute("data-feature-position") else "Stacked box")
+            self.assertEqual(self.page.locator(".se-selection").text_content(), expected)
+            self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
+            self.assertEqual(feature.locator(":scope > .text").text_content(), "")
+
     def test_selection_name_matches_palette_instead_of_content(self):
         self.open(Path("index.html"))
         self.edit()
         for entry, group in self.page.evaluate("() => SheetEditorTemplates.map(entry => [entry.name, entry.group || null])"):
-            attach_only = group and entry not in ("Simple box", "Shield box")
+            attach_only = (group == "Simple box" and entry not in ("Simple box", "Shield box")) or entry == "Max uses"
             host = (self.page.locator(".simplebox").filter(has_text="Speed").first if entry == "Max uses"
                     else self.page.locator(".textbox_stacked_top").first if attach_only
                     else self.page.locator(".page_cutout").first)
             host.dispatch_event("click")
-            (self.small_box(entry) if group else self.button(entry)).click()
+            (self.small_box(entry) if group == "Simple box" else self.button(entry)).click()
             self.assertEqual(self.page.locator(".se-selection").inner_text(), entry)
             if attach_only:
                 self.button("Remove").click()
@@ -472,11 +621,12 @@ class SheetEditorTests(unittest.TestCase):
                                  ["grid", 1, 1])
             self.button("Remove").click()
         self.page.locator(".page_cutout").first.dispatch_event("click")
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         feature = self.page.locator(".se-selected")
-        feature.evaluate("el => el.querySelector('.boxLabelInside').textContent = 'A different label'")
+        self.page.get_by_label("Title", exact=True).fill("A different label")
+        self.page.get_by_label("Title", exact=True).press("Tab")
         feature.dispatch_event("click")
-        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Feature box")
+        self.assertEqual(self.page.locator(".se-selection").inner_text(), "Stacked box")
 
     def test_grid_container_can_become_a_fit_content_column(self):
         self.open(Path("index.html"))
@@ -484,11 +634,12 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.button("Column (fits content)").count(), 0)
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Grid container").click()
-        grid = self.page.locator(".se-selected")
+        self.page.locator(".se-selected").evaluate("el => el.id = 'fit-content-test-grid'")
+        grid = self.page.locator("#fit-content-test-grid")
         self.page.get_by_label("Fit content height (no fixed rows)").check()
         self.assertEqual(grid.get_attribute("data-layout"), "stack")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Grid container")
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         self.assertEqual(self.page.get_by_role("heading", name="Width in its column", exact=True).count(), 0)
         self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "1")
         self.add_fancy()
@@ -496,7 +647,7 @@ class SheetEditorTests(unittest.TestCase):
         path = self.download()
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
-        saved = self.page.locator('[data-layout="stack"]').filter(has_text="Feature description")
+        saved = self.page.locator('#fit-content-test-grid[data-layout="stack"]')
         self.assertEqual(saved.locator(":scope > *").count(), 2)
 
     def test_sidebar_panels_are_stacked_and_keep_controls_separate(self):
@@ -519,7 +670,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(options.locator(".se-overflow").count(), 0)
         self.assertEqual(options.get_by_role("button", name="Move to destination", exact=True).count(), 0)
         self.assertEqual(options.get_by_label("Columns", exact=True).input_value(), "1")
-        self.assertEqual(add.get_by_role("button", name="Grid container", exact=True).count(), 1)
+        self.assertEqual(add.locator(".se-tab").get_by_text("Containers", exact=True).count(), 1)
         self.button("Preview sheet").click()
         self.assertFalse(selection.is_visible())
         self.assertFalse(options.is_visible())
@@ -649,7 +800,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.get_by_label("Title", exact=True).press("Tab")
         self.page.get_by_label("Fit content height (no fixed rows)").check()
         box = self.page.locator(".shadowbox:has(> [data-shadowbox-title])")
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         self.add_fancy()
         box.dispatch_event("click")
         self.page.get_by_label("Fit content height (no fixed rows)").uncheck()
@@ -686,7 +837,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         feature = self.page.locator(".se-selected")
         self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_top")
         self.page.get_by_label("Title", exact=True).fill("Custom feature")
@@ -787,7 +938,7 @@ class SheetEditorTests(unittest.TestCase):
         default = self.page.locator(".spell_slots").first
         frame = default.locator("..")
         frame.dispatch_event("click")
-        self.assertEqual(self.page.locator(".se-selection").text_content(), "Feature box")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Fancy standalone box")
         self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
         default.locator("img").first.dispatch_event("click")
         self.assertEqual(self.page.locator(".se-selection").text_content(), "Spell slots")
@@ -850,16 +1001,17 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
         self.add_fancy()
+        self.write_feature_text("Preserved feature text")
         feature = self.page.locator(".se-selected")
         self.button("Spell slots").click()
         self.assertEqual(self.page.locator(".se-selected").evaluate("el => el.parentElement.querySelector('.text').textContent"),
-                         "Feature description")
+                         "Preserved feature text")
         self.assertEqual(self.page.locator(".se-selection").text_content(), "Spell slots")
         self.page.locator(".spell_slots[data-level='1']").last.locator(".header").dblclick()
         self.assertEqual(self.page.locator("[data-se-text]").count(), 0)
         self.button("Remove").click()
         self.assertEqual(feature.locator(".spell_slots").count(), 0)
-        self.assertEqual(feature.locator(":scope > .text").text_content(), "Feature description")
+        self.assertEqual(feature.locator(":scope > .text").text_content(), "Preserved feature text")
 
     def test_warlock_mystic_arcanum_rows_progress_edit_and_save(self):
         self.open(Path("index.html"))
@@ -924,7 +1076,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.page.get_by_label("Caster type", exact=True).input_value(), "warlock")
         self.assertEqual(name.text_content(), "Mass Suggestion")
         self.button("Select parent").click()
-        self.assertEqual(self.page.locator(".se-selection").text_content(), "Feature box")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Fancy standalone box")
         self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
         path = self.download()
         self.page.goto(path.as_uri())
@@ -945,12 +1097,13 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
-        self.button("Feature box").click()
-        self.button("Feature box").click()
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
+        self.button("Stacked box").click()
+        self.button("Stacked box").click()
         features = self.page.locator(".shadowbox[data-layout='stack']").last.locator(":scope > div")
         feature = features.nth(1)
         feature.dispatch_event("click")
+        self.write_feature_text("Preserved feature text")
         self.page.get_by_label("Title", exact=True).fill("Kept title")
         self.page.get_by_label("Title", exact=True).press("Tab")
         self.small_box("Level box").drag_to(feature, target_position={"x": 10, "y": 10})
@@ -959,7 +1112,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertTrue(feature.evaluate("el => el.classList.contains('textbox_big')"))
         self.assertIn("textbox_big.png", feature.evaluate("el => getComputedStyle(el).borderImageSource"))
         self.assertEqual(feature.locator(":scope > .boxLabelInside b").text_content(), "Kept title")
-        self.assertEqual(feature.locator(":scope > .text").text_content(), "Feature description")
+        self.assertEqual(feature.locator(":scope > .text").text_content(), "Preserved feature text")
         self.assertEqual(feature.locator(":scope > .levelbox[data-corner='left']").count(), 1)
         self.assertEqual(features.nth(0).get_attribute("class"), "textbox_stacked_lone")
         self.assertEqual(features.nth(2).get_attribute("class"), "textbox_stacked_lone")
@@ -979,7 +1132,7 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         feature = self.page.locator(".textbox_big").filter(has_text="Kept title")
         feature.dispatch_event("click")
-        self.assertEqual(self.page.locator(".se-selection").text_content(), "Feature box")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Fancy standalone box")
         self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
         self.assertEqual(feature.locator(":scope > .levelbox[data-corner='left']").count(), 1)
         feature.locator(".levelbox[data-corner='right']").dispatch_event("click")
@@ -1046,7 +1199,7 @@ class SheetEditorTests(unittest.TestCase):
         self.small_box("Circle box").click()
         self.assertIn("can only be attached", self.page.locator(".se-status").text_content())
         self.assertEqual(shadow.locator(".smallbox").count(), 0)
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'level-test-feature'")
         feature = self.page.locator("#level-test-feature")
         self.small_box("Level box").click()
@@ -1146,9 +1299,9 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.page.locator(".se-add-panel .se-palette > button", has_text="Level box").count(), 0)
         self.assertEqual(self.page.locator(".se-add-panel .se-palette > button", has_text="Bonus banner").count(), 0)
         tab.click()
-        flyout = self.page.locator(".se-flyout")
+        flyout = self.page.locator('.se-flyout[aria-label="Simple box"]')
         self.assertEqual(flyout.locator("button").all_text_contents(),
-                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield box", "Max uses"])
+                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield box"])
         self.assertLessEqual(flyout.bounding_box()["x"] + flyout.bounding_box()["width"],
                              self.page.locator(".se-sidebar").bounding_box()["x"])
         self.page.locator(".page_cutout").first.dispatch_event("click")
@@ -1310,12 +1463,13 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
         self.add_fancy()
+        self.write_feature_text("Preserved attack frame text")
         self.button("Attacks").click()
         self.assertEqual(self.page.locator(".se-selection").text_content(), "Attacks")
         added = self.page.locator(".se-selected")
         self.assertEqual(added.locator(":scope > .weapon_line").count(), 3)
         self.assertTrue(added.evaluate("el => el.parentElement.matches('.textbox_big')"))
-        self.assertEqual(added.evaluate("el => el.parentElement.querySelector(':scope > .text').textContent"), "Feature description")
+        self.assertEqual(added.evaluate("el => el.parentElement.querySelector(':scope > .text').textContent"), "Preserved attack frame text")
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
         zone = self.page.locator(".se-selected")
@@ -1392,11 +1546,12 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
         self.add_fancy()
+        self.write_feature_text("Preserved spell frame text")
         self.button("Prepared spells").click()
         self.assertEqual(self.page.locator(".se-selection").text_content(), "Prepared spells")
         added = self.page.locator(".se-selected")
         self.assertEqual(added.locator(":scope > .spell_line").count(), 10)
-        self.assertEqual(added.evaluate("el => el.parentElement.querySelector(':scope > .text').textContent"), "Feature description")
+        self.assertEqual(added.evaluate("el => el.parentElement.querySelector(':scope > .text').textContent"), "Preserved spell frame text")
 
         path = self.download()
         self.page.goto(path.as_uri())
@@ -1664,7 +1819,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
         self.page.get_by_label("Fit content height (no fixed rows)").check()
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'label-host'")
         feature = self.page.locator("#label-host")
         self.page.get_by_label("Title", exact=True).fill("")
@@ -1746,7 +1901,7 @@ class SheetEditorTests(unittest.TestCase):
             "el => { el.outerHTML = '<strong><b>aC</b></strong>'; }")
         assert_format(simple)
         shadow.dispatch_event("click")
-        self.button("Feature box").click()
+        self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'attachment-feature'")
         feature = self.page.locator("#attachment-feature")
         shield.dispatch_event("click")
