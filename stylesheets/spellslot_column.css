@@ -5,3 +5,37 @@
 	gap: 1mm;
 	min-height: 6mm;
 }
+
+/* Warlock: Pact Magic column, an equally wide gap, then the Mystic Arcanum rows. */
+.spell_slots:has(> .mystic_arcanum) {
+	--pact-width: 5mm;
+	justify-content: flex-start;
+	gap: var(--pact-width);
+}
+
+.spell_slots:has(> .mystic_arcanum) > .spellslot_column {
+	width: var(--pact-width);
+}
+
+.mystic_arcanum {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+	grid-row-gap: 1mm;
+}
+
+.mystic_arcanum > .spell_line {
+	grid-template-columns: max-content max-content 1fr;
+	align-items: center;
+	column-gap: 1mm;
+}
+
+.mystic_arcanum > .spell_line > .text_underscore {
+	align-self: end;
+}
+
+.mystic_arcanum > .spell_line img {
+	display: block;
+	width: 4mm;
+	margin: 0;
+}

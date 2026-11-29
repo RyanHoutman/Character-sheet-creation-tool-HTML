@@ -11,7 +11,7 @@
   ];
   window.SheetEditorTemplates = [
     { name: "Grid container", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
-    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line,.spell_line,inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
+    { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line,.spell_line:not(.spell_slots .spell_line),inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
     { name: "Level box", selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level">L</div></div>' },
     { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>
       `<div class="statbox"><div class="boxLabelInside"><b>${stat}</b></div><dl class="skills"><dt class="savingThrowProf">${stat} Saving Throw</dt>${skills.map(skill => `<dt class="skillProf">${skill}</dt>`).join("")}</dl></div>`).join("")}</div>` },

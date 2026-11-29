@@ -52,7 +52,12 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   In **Selected**, choose **Caster type** (Full, Half, Third, or Warlock) and **Class level** (1-20).
   Bubbles update using the 2024 single-class progression; Artificers use the Half caster type. Each slot level has
   its own column, arranged side by side.
-  Warlock shows Pact Magic slots only, not Mystic Arcanum. Third casters have no slots before level 3.
+  Warlock shows Pact Magic in the first column, then a gap of the same width, then a "Mystic Arcanum" column whose
+  rows line up with the Pact Magic bubbles:
+  levels 11, 13, 15, and 17 unlock the 6th-, 7th-, 8th-, and 9th-level rows. Each row shows the level, a
+  full-size double bubble and a text line;
+  double-click its spell-name field to edit it. Names on retained rows survive level changes.
+  Third casters have no slots before level 3.
   Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
 
 ### Layout: containers, columns and fractions

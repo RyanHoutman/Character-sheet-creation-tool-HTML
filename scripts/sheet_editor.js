@@ -461,7 +461,7 @@
       caster.addEventListener("change", update);
       level.addEventListener("change", update);
       const note = document.createElement("p");
-      note.textContent = caster.value === "warlock" ? "2024 Pact Magic slots; Mystic Arcanum is separate." :
+      note.textContent = caster.value === "warlock" ? "2024 Pact Magic slots and Mystic Arcanum spell rows." :
         "2024 single-class spell slots. Class level is not a multiclass caster level.";
       layoutPanel.appendChild(note);
     }
@@ -825,7 +825,7 @@
       notify("Edit generated inventory through the inventory panel.");
       return;
     }
-    if (text.closest(".spell_slots")) {
+    if (text.closest(".spell_slots") && !text.matches(".mystic_arcanum .text_underscore")) {
       select(text.closest(".spell_slots"));
       notify("Edit spell slots through Caster type and Class level in Selected.");
       return;

@@ -34,7 +34,9 @@
   }
 
   function render(element) {
-    const slots = counts(element.getAttribute("data-caster"), Number(element.getAttribute("data-level")));
+    const caster = element.getAttribute("data-caster");
+    const level = Number(element.getAttribute("data-level"));
+    const slots = counts(caster, level);
     const columns = [];
     slots.forEach((count, index) => {
       if (!count) return;
@@ -54,6 +56,34 @@
       }
       columns.push(column);
     });
+    if (caster === "warlock" && level >= 11) {
+      const arcanum = document.createElement("div");
+      arcanum.className = "mystic_arcanum";
+      const arcanumHeader = document.createElement("div");
+      arcanumHeader.className = "header";
+      arcanumHeader.textContent = "Mystic Arcanum";
+      arcanum.appendChild(arcanumHeader);
+      for (const [requiredLevel, spellLevel] of [[11, 6], [13, 7], [15, 8], [17, 9]]) {
+        if (level < requiredLevel) break;
+        const previous = element.querySelector(`.mystic_arcanum > .spell_line[data-arcanum-level="${spellLevel}"] > .text_underscore`);
+        const row = document.createElement("div");
+        row.className = "spell_line";
+        row.setAttribute("data-arcanum-level", String(spellLevel));
+        const header = document.createElement("div");
+        header.className = "header";
+        header.textContent = `${spellLevel}th`;
+        const bubble = document.createElement("img");
+        bubble.setAttribute("src", "elements/Checkbox_dubble.png");
+        bubble.setAttribute("alt", `Level ${spellLevel} Mystic Arcanum`);
+        bubble.draggable = false;
+        const name = document.createElement("div");
+        name.className = "text_underscore";
+        name.innerHTML = previous ? previous.innerHTML : "";
+        row.append(header, bubble, name);
+        arcanum.appendChild(row);
+      }
+      columns.push(arcanum);
+    }
     if (!columns.length) {
       const empty = document.createElement("span");
       empty.textContent = "No spell slots at this level";

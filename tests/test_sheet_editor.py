@@ -849,6 +849,83 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(feature.locator(".spell_slots").count(), 0)
         self.assertEqual(feature.locator(":scope > .text").text_content(), "Feature description")
 
+    def test_warlock_mystic_arcanum_rows_progress_edit_and_save(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout > grid-container").nth(2).dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.add_fancy()
+        self.page.get_by_label("Title", exact=True).fill("Arcanum frame")
+        self.page.get_by_label("Title", exact=True).press("Tab")
+        self.button("Spell slots").click()
+        frame = self.page.locator(".textbox_big").filter(has_text="Arcanum frame")
+        slots = frame.locator(":scope > .spell_slots")
+        self.page.get_by_label("Caster type", exact=True).select_option("warlock")
+        for level, expected in [(10, []), (11, [6]), (12, [6]), (13, [6, 7]),
+                                (15, [6, 7, 8]), (17, [6, 7, 8, 9])]:
+            with self.subTest(level=level):
+                field = self.page.get_by_label("Class level", exact=True)
+                field.fill(str(level))
+                field.dispatch_event("change")
+                rows = slots.locator(".mystic_arcanum > .spell_line")
+                self.assertEqual(rows.locator(":scope > .header").all_text_contents(), [f"{value}th" for value in expected])
+                self.assertEqual(rows.evaluate_all("rows => rows.map(row => [...row.children].map(child => child.className || child.tagName))"),
+                                 [["header", "IMG", "text_underscore"]] * len(expected))
+                self.assertEqual(slots.locator(":scope > .spellslot_column").count(), 1)
+                self.assertEqual(rows.locator("img").count(), len(expected))
+                self.assertTrue(rows.locator("img").evaluate_all(
+                    "images => images.every(img => img.getAttribute('src') === 'elements/Checkbox_dubble.png')"))
+        geometry = slots.evaluate("""el => ({
+          pact: el.querySelector('.spellslot_column').getBoundingClientRect().toJSON(),
+          arcanum: el.querySelector('.mystic_arcanum').getBoundingClientRect().toJSON(),
+          rows: [...el.querySelectorAll('.mystic_arcanum > .spell_line')].map(row => row.getBoundingClientRect().toJSON()),
+          pactBubble: el.querySelector('.spellslot_column img').getBoundingClientRect().width,
+          arcanumBubbles: [...el.querySelectorAll('.mystic_arcanum img')].map(img => img.getBoundingClientRect().width),
+          pactFont: getComputedStyle(el.querySelector('.spellslot_column .header')).font,
+          arcanumFonts: [...el.querySelectorAll('.mystic_arcanum .header')].map(header => getComputedStyle(header).font),
+          arcanumTitle: el.querySelector('.mystic_arcanum > .header:first-child').textContent,
+          headerTops: [...el.querySelectorAll(':scope > * > .header:first-child')].map(header => header.getBoundingClientRect().top),
+          pactCenters: [...el.querySelectorAll('.spellslot_column img')].map(img => { const r = img.getBoundingClientRect(); return r.top + r.height / 2; }),
+          arcanumCenters: [...el.querySelectorAll('.mystic_arcanum img')].map(img => { const r = img.getBoundingClientRect(); return r.top + r.height / 2; })
+        })""")
+        self.assertEqual(geometry["arcanumTitle"], "Mystic Arcanum")
+        self.assertAlmostEqual(geometry["headerTops"][0], geometry["headerTops"][1], delta=0.5)
+        for pact, arcanum in zip(geometry["pactCenters"], geometry["arcanumCenters"]):
+            self.assertAlmostEqual(pact, arcanum, delta=0.5)
+        self.assertAlmostEqual(geometry["arcanum"]["left"] - geometry["pact"]["right"], geometry["pact"]["width"], delta=0.5)
+        self.assertTrue(all(abs(width - geometry["pactBubble"]) < 0.5 for width in geometry["arcanumBubbles"]))
+        self.assertTrue(all(font == geometry["pactFont"] for font in geometry["arcanumFonts"]))
+        self.assertAlmostEqual(geometry["pact"]["top"], geometry["arcanum"]["top"], delta=1)
+        self.assertTrue(all(previous["bottom"] <= following["top"] for previous, following in
+                            zip(geometry["rows"], geometry["rows"][1:])))
+        name = slots.locator('[data-arcanum-level="6"] > .text_underscore')
+        name.dblclick()
+        self.page.locator("[data-se-text]").fill("Mass Suggestion")
+        self.page.locator(".se-selection").click()
+        self.page.get_by_label("Class level", exact=True).fill("20")
+        self.page.get_by_label("Class level", exact=True).dispatch_event("change")
+        self.assertEqual(name.text_content(), "Mass Suggestion")
+        self.page.get_by_label("Caster type", exact=True).select_option("full")
+        self.assertEqual(slots.locator(".mystic_arcanum").count(), 0)
+        self.button("Undo").click()
+        self.assertEqual(self.page.get_by_label("Caster type", exact=True).input_value(), "warlock")
+        self.assertEqual(name.text_content(), "Mass Suggestion")
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Feature box")
+        self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_big")
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        slots = self.page.locator(".spell_slots[data-caster='warlock'][data-level='20']")
+        self.assertEqual(slots.locator(".mystic_arcanum > .spell_line").count(), 4)
+        self.assertEqual(slots.locator('[data-arcanum-level="6"] > .text_underscore').text_content(), "Mass Suggestion")
+        slots.locator('[data-arcanum-level="7"] > .text_underscore').dblclick()
+        self.page.locator("[data-se-text]").fill("Plane Shift")
+        self.page.locator(".se-selection").click()
+        self.assertEqual(slots.locator('[data-arcanum-level="7"] > .text_underscore').text_content(), "Plane Shift")
+
     def test_feature_standalone_fancy_switching_and_level_box(self):
         self.open(Path("index.html"))
         self.edit()
