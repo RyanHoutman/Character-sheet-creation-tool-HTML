@@ -45,9 +45,9 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
   attached small box when the editor opens.
 - The **Simple box** tab in **Add** opens a list beside the sidebar with **Simple box**, **Circle box**, **Square box**,
-  **Ornate box**, **Level box**, and **Shield**. Simple boxes and shields can be placed in a container; the other
+  **Ornate box**, **Level box**, and **Shield box**. Simple boxes and shields can be placed in a container; the other
   boxes attach to a feature box or banner. Edit **Text** in **Selected**, or double-click the text on the sheet.
-  For simple boxes and shields, **Text** changes the label; a new shield starts with the label "AC".
+  For simple boxes and shields, **Text** changes the label; new boxes start with an empty label.
   Drag a small box (from the list or with the blue handle) onto a feature box to snap it to the top left or top right
   corner, or onto a banner to attach it to its left or right side, whichever half you drop on. Each corner or side
   holds one box. **Left**/**Right** switch sides; drag a simple box or shield onto a container to detach it.

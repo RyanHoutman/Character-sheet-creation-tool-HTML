@@ -452,7 +452,7 @@ class SheetEditorTests(unittest.TestCase):
         self.open(Path("index.html"))
         self.edit()
         for entry, group in self.page.evaluate("() => SheetEditorTemplates.map(entry => [entry.name, entry.group || null])"):
-            attach_only = group and entry not in ("Simple box", "Shield")
+            attach_only = group and entry not in ("Simple box", "Shield box")
             host = self.page.locator(".textbox_stacked_top").first if attach_only else self.page.locator(".page_cutout").first
             host.dispatch_event("click")
             (self.small_box(entry) if group else self.button(entry)).click()
@@ -1146,7 +1146,7 @@ class SheetEditorTests(unittest.TestCase):
         tab.click()
         flyout = self.page.locator(".se-flyout")
         self.assertEqual(flyout.locator("button").all_text_contents(),
-                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield"])
+                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield box"])
         self.assertLessEqual(flyout.bounding_box()["x"] + flyout.bounding_box()["width"],
                              self.page.locator(".se-sidebar").bounding_box()["x"])
         self.page.locator(".page_cutout").first.dispatch_event("click")
@@ -1402,18 +1402,25 @@ class SheetEditorTests(unittest.TestCase):
         shadow = self.page.locator("#text-box-test")
         self.page.get_by_label("Columns", exact=True).fill("2")
         self.page.get_by_label("Columns", exact=True).press("Tab")
-        self.small_box("Shield").drag_to(shadow, target_position={"x": 20, "y": 20})
+        self.small_box("Shield box").drag_to(shadow, target_position={"x": 20, "y": 20})
         shield = shadow.locator(":scope > .shieldbox")
         self.assertEqual(shield.count(), 1)
-        self.assertEqual(shield.locator(".boxLabelInside").inner_text(), "AC")
-        self.assertEqual(self.page.locator(".se-selection").text_content(), "Shield")
-        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "AC")
+        self.assertEqual(shield.locator(".boxLabelInside").text_content(), "")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Shield box")
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "")
+        shield.dblclick(position={"x": shield.bounding_box()["width"] / 2,
+                                  "y": shield.bounding_box()["height"] / 2})
+        self.page.keyboard.type("Direct")
+        self.page.locator(".se-selection").click()
+        self.assertEqual(shield.locator(":scope > .boxLabelInside > b").text_content(), "Direct")
+        self.button("Undo").click()
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "")
         self.page.get_by_label("Text", exact=True).fill("Defense")
         self.page.get_by_label("Text", exact=True).press("Tab")
         self.assertEqual(shield.locator(":scope > .boxLabelInside > b").text_content(), "Defense")
         self.assertEqual(shield.locator(":scope > .level").count(), 0)
         self.button("Undo").click()
-        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "AC")
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "")
         self.button("Redo").click()
         self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "Defense")
         shield.locator(":scope > .boxLabelInside").dblclick()
@@ -1553,10 +1560,11 @@ class SheetEditorTests(unittest.TestCase):
             return [s.fontFamily, s.fontSize, s.fontWeight, s.textTransform, s.textAlign,
                     s.display, s.alignItems, s.justifyContent, s.color]; }"""
         reference = ornate.locator(":scope > .level").evaluate(style)
-        self.small_box("Shield").drag_to(banner, target_position={"x": banner.bounding_box()["width"] - 5, "y": 5})
+        self.small_box("Shield box").drag_to(banner, target_position={"x": banner.bounding_box()["width"] - 5, "y": 5})
         self.page.locator(".se-selected").evaluate("el => el.id = 'attached-shield'")
         shield = self.page.locator("#attached-shield")
         self.assertEqual(shield.get_attribute("data-corner"), "right")
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "")
         self.page.get_by_label("Text", exact=True).fill("aC")
         self.page.get_by_label("Text", exact=True).press("Tab")
 
