@@ -1,3 +1,25 @@
+.levelbox {
+	width: 8mm;
+	position: relative;
+	align-self: start;
+}
+
+.levelbox > img {
+	display: block;
+	width: 100%;
+}
+
+.levelbox > .level {
+	position: absolute;
+	top: 1.3mm;
+	left: 1.35mm;
+	right: 1.35mm;
+	font-family: helvetica;
+	font-size: 16px;
+	font-weight: bold;
+	text-align: center;
+}
+
 .simplebox { 
 	--size: 1;
 	--borderScale: 1;

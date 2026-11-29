@@ -7,7 +7,7 @@
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".shieldbox", ".namebanner", "[data-layout]"
+    ".simplebox", ".levelbox", ".shieldbox", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
@@ -118,6 +118,22 @@
 
   const container = element => element?.parentElement && layout.isContainer(element.parentElement) ? element.parentElement : null;
   const isRoot = element => !!element?.matches(".page_cutout");
+  const isFeature = element => !!element && stacked.some(cls => element.classList.contains(cls));
+  // A level box snapped into a corner of a feature box rather than laid out by a container.
+  const attached = element => !!element?.matches(".levelbox") && isFeature(element.parentElement);
+
+  function attach(block, feature, corner) {
+    if (!["left", "right"].includes(corner)) throw new Error("Choose the left or right corner.");
+    const taken = Array.from(feature.children).find(child =>
+      child !== block && child.matches(".levelbox") && (child.getAttribute("data-corner") || "right") === corner);
+    if (taken) throw new Error(`The top ${corner} corner already has a level box.`);
+    const oldParent = block.parentElement;
+    layout.setPlace(block, feature, { x: 1, y: 1, w: 1, h: 1 });
+    block.setAttribute("data-corner", corner);
+    feature.appendChild(block);
+    if (oldParent && oldParent !== feature) reconcile(oldParent);
+    select(block);
+  }
 
   function controls() {
     ui.querySelector('[data-action="undo"]').disabled = !undo.length;
@@ -126,11 +142,15 @@
     ui.querySelector('[data-action="saveas"]').disabled = saving;
     ui.querySelector('[data-action="download"]').disabled = saving;
     const movable = !!container(selected);
-    for (const action of ["up", "down", "left", "right", "duplicate"]) {
+    const corner = attached(selected);
+    for (const action of ["up", "down", "duplicate"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable;
     }
-    ui.querySelector('[data-action="remove"]').disabled = !movable;
-    ui.querySelector('[data-action="parent"]').disabled = !movable;
+    for (const action of ["left", "right"]) {
+      ui.querySelector(`[data-action="${action}"]`).disabled = !movable && !corner;
+    }
+    ui.querySelector('[data-action="remove"]').disabled = !movable && !corner;
+    ui.querySelector('[data-action="parent"]').disabled = !movable && !corner;
     ui.querySelector(".se-convert").hidden = !roots().some(root => !layout.isContainer(root));
     positionHandle();
   }
@@ -186,7 +206,7 @@
   // The innermost element that is laid out by a container, or the page itself.
   function selectable(node) {
     for (let element = node; element && !element.matches(".page"); element = element.parentElement) {
-      if (isRoot(element)) return element;
+      if (isRoot(element) || attached(element)) return element;
       if (container(element) && layout.items(element.parentElement).includes(element)) return element;
     }
     return node?.closest(".page")?.querySelector(".page_cutout") || null;
@@ -226,13 +246,14 @@
   }
 
   function positionHandle() {
+    const corner = editing && attached(selected) && !resize;
     const movable = editing && !!container(selected) && !resize;
-    handle.hidden = !movable;
+    handle.hidden = !movable && !corner;
     edges.forEach(edge => {
       const stack = layout.mode(container(selected) || document.body) === "stack";
       edge.hidden = !movable || (stack && edge.dataset.edge !== "e");
     });
-    if (!movable) return;
+    if (!movable && !corner) return;
     const rect = selected.getBoundingClientRect();
     handle.style.left = `${Math.max(0, rect.left)}px`;
     handle.style.top = `${Math.max(58, rect.top - 27)}px`;
@@ -300,6 +321,7 @@
     if (!zone || !layout.isContainer(zone) || block.contains(zone)) throw new Error("Choose a container that is not inside this block.");
     const oldParent = block.parentElement;
     const except = [block];
+    block.removeAttribute("data-corner");
     if (layout.mode(zone) === "grid") {
       const want = target.size || cellsFor(block, zone);
       const spot = target.cell ? spotAt(zone, target.cell, want, except) : layout.freeSpot(zone, want.w, want.h, except);
@@ -379,30 +401,12 @@
         if (shadowbox && layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
       })));
     }
-    if (feature) {
+    if (selected.matches(".levelbox")) {
       const box = selected;
-      const level = box.querySelector(":scope > .leveltag_text");
-      const field = input("Level", level?.textContent.trim() || "", layoutPanel);
+      const level = box.querySelector(":scope > .level");
+      const field = input("Level", level.textContent.trim(), layoutPanel);
       field.addEventListener("change", () => guarded(() => change(() => {
-        const value = field.value.trim();
-        const image = box.querySelector(":scope > .leveltag");
-        if (!value) {
-          level?.remove();
-          image?.remove();
-          return;
-        }
-        if (!image) {
-          const tag = document.createElement("img");
-          tag.className = "leveltag";
-          tag.setAttribute("src", "elements/smallbox_4.png");
-          box.appendChild(tag);
-        }
-        const text = level || document.createElement("div");
-        if (!level) {
-          text.className = "leveltag_text";
-          box.appendChild(text);
-        }
-        text.textContent = value;
+        level.textContent = field.value.trim();
       })));
     }
     const parent = container(selected);
@@ -624,6 +628,13 @@
   });
 
   function dropTarget(event, block) {
+    const levelbox = block ? block.matches(".levelbox") :
+      window.SheetEditorTemplates[drag.palette].selector === ".levelbox";
+    const feature = levelbox && event.target.closest?.(".page " + stacked.map(cls => "." + cls).join(","));
+    if (feature && !block?.contains(feature)) {
+      const rect = feature.getBoundingClientRect();
+      return { feature, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
+    }
     let zone = event.target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
@@ -647,6 +658,18 @@
     if (!target) return;
     event.preventDefault();
     drop = target;
+    if (target.feature) {
+      const rect = target.feature.getBoundingClientRect();
+      const size = 8 * 96 / 25.4;
+      Object.assign(preview.style, {
+        left: `${target.corner === "left" ? rect.left : rect.right - size}px`, top: `${rect.top - 2 * 96 / 25.4}px`,
+        width: `${size}px`, height: `${size}px`
+      });
+      preview.classList.remove("se-invalid");
+      preview.textContent = "";
+      preview.hidden = false;
+      return;
+    }
     target.zone.classList.add("se-destination");
     if (layout.mode(target.zone) === "grid") {
       const xs = layout.lines(target.zone, "x");
@@ -682,6 +705,10 @@
     clearDrop();
     if (!target) { notify("Drop on a page or container.", true); return; }
     guarded(() => {
+      if (target.feature) {
+        change(() => attach(block || newBlock(palette), target.feature, target.corner));
+        return;
+      }
       if (layout.mode(target.zone) === "grid" && !target.spot) throw new Error("That cell is already used. Drop on an empty cell.");
       change(() => move(block || newBlock(palette), target.zone, {
         cell: target.spot && { x: target.spot.x, y: target.spot.y },
@@ -1059,8 +1086,8 @@
           select(null);
           if (problems.length) notify(`Converted; ${problems.length} container(s) kept their old layout.`, true);
         }); break;
-        case "parent": select(selectable(container(selected)) || null); break;
-        case "remove": if (container(selected)) change(() => {
+        case "parent": select(attached(selected) ? selected.parentElement : selectable(container(selected)) || null); break;
+        case "remove": if (container(selected) || attached(selected)) change(() => {
           const parent = selected.parentElement;
           selected.remove();
           reconcile(parent);
@@ -1082,7 +1109,9 @@
           reconcile(parent);
           select(copy);
         }); break;
-        case "up": case "down": case "left": case "right": if (container(selected)) change(() => {
+        case "left": case "right": if (attached(selected)) { change(() => attach(selected, selected.parentElement, action)); break; }
+        // falls through
+        case "up": case "down": if (container(selected)) change(() => {
           const parent = container(selected);
           const forward = action === "down" || action === "right";
           if (layout.mode(parent) === "grid") {

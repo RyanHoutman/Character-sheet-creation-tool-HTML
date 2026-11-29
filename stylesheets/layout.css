@@ -31,7 +31,7 @@ Fraction layout. Every container divides itself into equal parts; every child ta
 }
 
 /* Boxes fill the height of their cells; components with a fixed drawing size keep it. */
-[data-layout="grid"] > :not(.statbox, .simplebox, .shieldbox, .skill_banner, .namebanner, img) {
+[data-layout="grid"] > :not(.statbox, .simplebox, .levelbox, .shieldbox, .skill_banner, .namebanner, img) {
 	height: auto;
 	align-self: stretch;
 }

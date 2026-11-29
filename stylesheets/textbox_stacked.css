@@ -71,8 +71,20 @@
 	border: none;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone):has(.leveltag) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone):has(.leveltag, > .levelbox) {
 	margin-top: 2mm;
+}
+
+/* Level boxes dropped onto a feature box snap to its top right (default) or top left corner. */
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) > .levelbox {
+	position: absolute;
+	top: -2mm;
+	right: -0.5mm;
+}
+
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) > .levelbox[data-corner="left"] {
+	right: auto;
+	left: -0.5mm;
 }
 
 :is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) .leveltag {
