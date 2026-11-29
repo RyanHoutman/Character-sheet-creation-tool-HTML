@@ -1095,10 +1095,20 @@
     if (text === box) {
       text = createBoxLabel(box);
     }
-    // Keep typed text inside an existing empty bold label.
-    const bold = text.parentElement?.matches(".simplebox,.shieldbox") && !text.textContent.trim() &&
-      text.matches(".boxLabelInside,boxlabel-inside,.boxLabelOutside,boxlabel-outside") && text.querySelector(":scope > b:only-child");
-    if (bold) text = bold;
+    if (text.matches(".boxLabelInside,boxlabel-inside") && isFeature(text.parentElement)) {
+      let title = text.querySelector(":scope > b, :scope > strong");
+      if (!title) {
+        title = document.createElement("b");
+        for (const node of Array.from(text.childNodes)) if (node.nodeName !== "HR") title.appendChild(node);
+        text.prepend(title);
+      }
+      text = title;
+    } else {
+      // Keep typed text inside an existing empty bold label.
+      const bold = text.parentElement?.matches(".simplebox,.shieldbox") && !text.textContent.trim() &&
+        text.matches(".boxLabelInside,boxlabel-inside,.boxLabelOutside,boxlabel-outside") && text.querySelector(":scope > b:only-child");
+      if (bold) text = bold;
+    }
     text.setAttribute("data-se-text", "");
     text.contentEditable = "true";
     text.focus();

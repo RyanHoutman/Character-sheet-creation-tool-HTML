@@ -553,7 +553,8 @@ class SheetEditorTests(unittest.TestCase):
                     self.assertEqual(self.page.locator(".se-selection").text_content(), name)
                     self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), expected_type)
                     self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
-                    self.assertEqual(feature.locator(":scope > .boxLabelInside").count(), 0)
+                    self.assertEqual(feature.locator(":scope > .boxLabelInside b").text_content(), "")
+                    self.assertEqual(feature.locator(":scope > .boxLabelInside hr").count(), 1)
                     self.assertEqual(feature.locator(":scope > .text").text_content(), "")
                     self.assertGreater(feature.locator(":scope > .text").bounding_box()["height"], 0)
                     self.write_feature_text("Written feature")
@@ -565,6 +566,71 @@ class SheetEditorTests(unittest.TestCase):
                     self.page.get_by_label("Title", exact=True).press("Tab")
                     self.assertEqual(feature.locator(":scope > .boxLabelInside").count(), 0)
                     self.button("Remove").click()
+
+    def test_feature_title_inline_editing_preserves_horizontal_rule(self):
+        for name in ("Stacked box", "Standalone box", "Fancy standalone box"):
+            with self.subTest(variant=name):
+                self.open(Path("index.html"))
+                self.edit()
+                self.page.locator(".page_cutout").first.dispatch_event("click")
+                self.button(name).click()
+                self.page.locator(".se-selected").evaluate("el => el.id = 'inline-title-feature'")
+                feature = self.page.locator("#inline-title-feature")
+                title = feature.locator(":scope > .boxLabelInside")
+                rule = title.locator(":scope > hr")
+                self.assertEqual(title.locator(":scope > b").text_content(), "")
+                self.assertGreater(rule.bounding_box()["width"], 0)
+                title.locator(":scope > b").dblclick()
+                self.assertEqual(self.page.locator("[data-se-text]").evaluate("el => el.tagName"), "B")
+                self.page.locator("[data-se-text]").fill("First title")
+                self.page.locator(".se-selection").click()
+                self.assertEqual(title.locator(":scope > b").text_content(), "First title")
+                self.assertEqual(rule.count(), 1)
+                title.dblclick()
+                self.page.locator("[data-se-text]").press("Control+A")
+                self.page.keyboard.insert_text("Replacement title")
+                self.page.locator(".se-selection").click()
+                self.assertEqual(title.locator(":scope > b").text_content(), "Replacement title")
+                self.assertEqual(rule.count(), 1)
+                self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "Replacement title")
+                title.dblclick()
+                self.page.locator("[data-se-text]").fill("")
+                self.page.locator(".se-selection").click()
+                self.assertEqual(title.locator(":scope > b").text_content(), "")
+                self.assertEqual(rule.count(), 1)
+                self.button("Undo").click()
+                self.assertEqual(title.locator(":scope > b").text_content(), "Replacement title")
+                self.assertEqual(rule.count(), 1)
+                self.button("Redo").click()
+                self.assertEqual(title.locator(":scope > b").text_content(), "")
+                self.assertEqual(rule.count(), 1)
+                self.button("Undo").click()
+                path = self.download()
+                self.page.goto(path.as_uri())
+                self.page.wait_for_selector("#sheet-editor")
+                self.assertEqual(title.locator(":scope > b").text_content(), "Replacement title")
+                self.assertEqual(rule.count(), 1)
+                self.assertEqual(feature.locator(":scope > .text").text_content(), "")
+
+    def test_unwrapped_legacy_feature_title_editing_keeps_rule_and_body(self):
+        self.open(Path("index.html"))
+        self.edit()
+        feature = self.page.locator(".textbox_stacked_top").first
+        feature.evaluate("""el => {
+            const title = el.querySelector('.boxLabelInside');
+            const legacy = document.createElement('boxlabel-inside');
+            legacy.innerHTML = title.innerHTML;
+            title.replaceWith(legacy);
+        }""")
+        title = feature.locator(":scope > boxlabel-inside")
+        self.assertEqual(title.locator(":scope > b, :scope > strong").count(), 0)
+        body = feature.locator(":scope > .text").inner_html()
+        title.dblclick()
+        self.page.locator("[data-se-text]").fill("Edited legacy title")
+        self.page.locator(".se-selection").click()
+        self.assertEqual(title.locator(":scope > b").text_content(), "Edited legacy title")
+        self.assertEqual(title.locator(":scope > hr").count(), 1)
+        self.assertEqual(feature.locator(":scope > .text").inner_html(), body)
 
     def test_feature_quick_pick_types_survive_stacking_and_save(self):
         self.open(Path("index.html"))

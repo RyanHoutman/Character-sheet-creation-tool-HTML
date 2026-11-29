@@ -41,8 +41,8 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Stacked feature borders adjust after reordering.
 - Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
 - The **Feature box** tab in **Add** opens a list with **Stacked box** (Automatic), **Standalone box**, and
-  **Fancy standalone box**. All three start with empty text and no title. Double-click the empty text area to write,
-  and use **Title** in **Selected** to add a heading.
+  **Fancy standalone box**. All three start with empty text and an empty title above a horizontal line.
+  Double-click the text or title to write; title editing preserves the line. You can also use **Title** in **Selected**.
 - Feature boxes have **Type** and **Title** options. Type can be **Top**, **Middle**, **Bottom**, **Standalone**, or
   **Standalone fancy** (the former Text box); **Automatic** adjusts stacked borders. Explicit types survive moving and duplicating.
   Only adjacent Automatic, Top, Middle, and Bottom boxes form a stack; standalone and fancy standalone boxes break it.

@@ -66,6 +66,11 @@
   .se-empty { min-height: 12mm !important; min-width: 12mm !important; }
   body.se-editing .page [data-layout] { outline: 1px dashed #1267c466; outline-offset: -1px; }
   body.se-editing .page :is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,.textbox_big,textbox-big) > .text:empty { min-height: 1em; }
+  body.se-editing .page :is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,.textbox_big,textbox-big) > :is(.boxLabelInside,boxlabel-inside) > :is(b,strong):is(:empty,[data-se-text]) {
+    display: inline-block;
+    min-width: 1em;
+    min-height: 1em;
+  }
   [contenteditable][data-se-text] { cursor: text; outline: 1px dotted #1267c4; min-height: 1em; }
   :is(.simplebox,.shieldbox) > :is(.boxLabelInside,.boxLabelOutside,boxlabel-inside,boxlabel-outside) > b[data-se-text] {
     display: inline-block;

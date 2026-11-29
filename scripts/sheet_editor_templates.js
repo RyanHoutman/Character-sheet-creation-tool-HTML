@@ -13,9 +13,9 @@
   window.SheetEditorSpellRow = spellRow;
   window.SheetEditorTemplates = [
     { name: "Grid container", group: "Containers", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
-    { name: "Stacked box", group: "Feature box", selector: ":is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone):not([data-feature-position='textbox_stacked_lone'])", html: '<div class="textbox_stacked_lone"><div class="text"></div></div>' },
-    { name: "Standalone box", group: "Feature box", selector: ".textbox_stacked_lone[data-feature-position='textbox_stacked_lone']", html: '<div class="textbox_stacked_lone" data-feature-position="textbox_stacked_lone"><div class="text"></div></div>' },
-    { name: "Fancy standalone box", group: "Feature box", selector: ":is(.textbox_big,textbox-big):not(:is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone)):not(:has(.weapon_line:not(.attack_list .weapon_line),.spell_line:not(.spell_slots .spell_line,.spell_list .spell_line),inventory-section,inventory-line))", html: '<div class="textbox_big"><div class="text"></div></div>' },
+    { name: "Stacked box", group: "Feature box", selector: ":is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone):not([data-feature-position='textbox_stacked_lone'])", html: `<div class="textbox_stacked_lone">${label("")}<div class="text"></div></div>` },
+    { name: "Standalone box", group: "Feature box", selector: ".textbox_stacked_lone[data-feature-position='textbox_stacked_lone']", html: `<div class="textbox_stacked_lone" data-feature-position="textbox_stacked_lone">${label("")}<div class="text"></div></div>` },
+    { name: "Fancy standalone box", group: "Feature box", selector: ":is(.textbox_big,textbox-big):not(:is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone)):not(:has(.weapon_line:not(.attack_list .weapon_line),.spell_line:not(.spell_slots .spell_line,.spell_list .spell_line),inventory-section,inventory-line))", html: `<div class="textbox_big">${label("")}<div class="text"></div></div>` },
     { name: "Simple box", group: "Simple box", badge: true, selector: ".simplebox:not(.simplebox > .simplebox)", html: '<div class="simplebox"></div>' },
     ...[["Circle box", 1], ["Square box", 2], ["Ornate box", 3]].map(([name, image]) => ({
       name, group: "Simple box", badge: true, attachOnly: true, selector: `.smallbox:has(> img[src$="smallbox_${image}.png"])`,
