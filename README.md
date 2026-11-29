@@ -68,6 +68,11 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   full-size double bubble and a text line;
   double-click its spell-name field to edit it. Names on retained rows survive level changes.
   Third casters have no slots before level 3.
+- **Attacks** adds the attack list (column headers plus rows) as one element, without a frame. Like spell slots, drag
+  it into a feature box or another container, or select a feature box before clicking **Add > Attacks**. Clicking any
+  row selects the whole list; double-click a cell to type in it. Set **Rows** (1-30) in **Selected** to add or remove
+  rows at the bottom; text in the remaining rows is kept. Older sheets with loose attack headers and rows are grouped
+  into an attack list automatically when opened.
   Existing historical slot boxes are preserved; replace their old columns with the new element to use these settings.
 
 ### Layout: containers, columns and fractions

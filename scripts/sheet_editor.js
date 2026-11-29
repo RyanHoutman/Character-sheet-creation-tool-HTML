@@ -7,7 +7,7 @@
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
     ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
-    ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".namebanner", "[data-layout]"
+    ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
@@ -125,6 +125,28 @@
     image.removeAttribute("class");
     box.append(image, level);
   }
+  // Older sheets lay attack headers and rows out loose; group them into one attack list component.
+  for (const headers of document.querySelectorAll(".page .weapon_line_headers:not(.attack_list > *)")) {
+    const parent = headers.parentElement;
+    const list = document.createElement("div");
+    list.className = "attack_list";
+    const parts = [headers];
+    for (let next = headers.nextElementSibling; next?.matches(".weapon_line"); next = next.nextElementSibling) parts.push(next);
+    const wrapper = parent.matches("div:not([class])") && Array.from(parent.children).every(child => parts.includes(child));
+    if (wrapper) {
+      for (const name of ["--x", "--y", "--w", "--h"]) {
+        const value = parent.style.getPropertyValue(name);
+        if (value) list.style.setProperty(name, value);
+      }
+      parent.replaceWith(list);
+    } else {
+      headers.before(list);
+      if (layout.isContainer(parent)) list.style.setProperty("--w", String(layout.place(headers).w));
+    }
+    list.append(...parts);
+    for (const part of parts) for (const name of ["--x", "--y", "--w", "--h"]) part.style.removeProperty(name);
+    for (const part of parts) if (!part.getAttribute("style")) part.removeAttribute("style");
+  }
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
@@ -138,7 +160,9 @@
   const attached = element => !!element?.matches(badgeSelector) &&
     (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
     (isFeature(element.parentElement) || isBanner(element.parentElement));
-  const embedded = element => !!element?.matches(".spell_slots") && isFeature(element.parentElement);
+  // Components without a frame of their own that can sit directly inside a feature box.
+  const componentSelector = ".spell_slots,.attack_list";
+  const embedded = element => !!element?.matches(componentSelector) && isFeature(element.parentElement);
   // Only the simple box may be laid out by a container; the other small boxes look wrong there and only attach.
   const attachOnlySelector = ".levelbox,.smallbox";
   const attachOnlyError = "This box can only be attached: drop it on a feature box or banner, or select one first.";
@@ -494,6 +518,22 @@
         "2024 single-class spell slots. Class level is not a multiclass caster level.";
       layoutPanel.appendChild(note);
     }
+    if (selected.matches(".attack_list")) {
+      const list = selected;
+      const rows = input("Rows", String(list.querySelectorAll(":scope > .weapon_line").length), layoutPanel);
+      rows.type = "number";
+      rows.min = "1";
+      rows.max = "30";
+      rows.addEventListener("change", () => guarded(() => change(() => {
+        const count = Number(rows.value);
+        if (!Number.isInteger(count) || count < 1 || count > 30) throw new Error("Use 1 to 30 attack rows.");
+        const current = Array.from(list.querySelectorAll(":scope > .weapon_line"));
+        current.slice(count).forEach(row => row.remove());
+        const template = document.createElement("template");
+        template.innerHTML = window.SheetEditorWeaponRow;
+        for (let index = current.length; index < count; index++) list.appendChild(template.content.firstElementChild.cloneNode(true));
+      })));
+    }
     const parent = container(selected);
     const grid = parent && layout.mode(parent) === "grid";
     const field = (text, value, max) => {
@@ -703,7 +743,7 @@
         attach(block, host, freeSide(host));
         return;
       }
-      if (block.matches(".spell_slots") && (isFeature(selected) || embedded(selected))) {
+      if (block.matches(componentSelector) && (isFeature(selected) || embedded(selected))) {
         embedSlots(block, embedded(selected) ? selected.parentElement : selected);
         return;
       }
@@ -777,7 +817,7 @@
   function dropTarget(event, block) {
     const template = block ? null : window.SheetEditorTemplates[drag.palette];
     const badge = block ? block.matches(badgeSelector) : !!template.badge;
-    const slots = block ? block.matches(".spell_slots") : template.selector === ".spell_slots";
+    const slots = block ? block.matches(componentSelector) : [ ".spell_slots", ".attack_list" ].includes(template.selector);
     const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
       (slots && event.target.closest?.(featureSelector));
     if (host && host.closest(".page") && !block?.contains(host)) {
@@ -816,7 +856,7 @@
           left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`
         });
         preview.classList.remove("se-invalid");
-        preview.textContent = "Spell slots";
+        preview.textContent = drag.block ? selectionName(drag.block) : window.SheetEditorTemplates[drag.palette].name;
         preview.hidden = false;
         return;
       }
