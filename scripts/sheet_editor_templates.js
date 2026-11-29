@@ -14,13 +14,14 @@
   window.SheetEditorTemplates = [
     { name: "Grid container", layout: "grid", html: '<div data-layout="grid" style="--cols: 1; --rows: 1"></div>' },
     { name: "Feature box", selector: ".textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,:is(.textbox_big,textbox-big):not(:has(.weapon_line:not(.attack_list .weapon_line),.spell_line:not(.spell_slots .spell_line,.spell_list .spell_line),inventory-section,inventory-line))", html: `<div class="textbox_stacked_lone">${label("Feature")}<div class="text">Feature description</div></div>` },
-    { name: "Simple box", group: "Simple box", badge: true, selector: ".simplebox", html: '<div class="simplebox"></div>' },
+    { name: "Simple box", group: "Simple box", badge: true, selector: ".simplebox:not(.simplebox > .simplebox)", html: '<div class="simplebox"></div>' },
     ...[["Circle box", 1], ["Square box", 2], ["Ornate box", 3]].map(([name, image]) => ({
-      name, group: "Simple box", badge: true, selector: `.smallbox:has(> img[src$="smallbox_${image}.png"])`,
+      name, group: "Simple box", badge: true, attachOnly: true, selector: `.smallbox:has(> img[src$="smallbox_${image}.png"])`,
       html: `<div class="smallbox"><img src="elements/smallbox_${image}.png"><div class="level"></div></div>`
     })),
-    { name: "Level box", group: "Simple box", badge: true, selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level"></div></div>' },
+    { name: "Level box", group: "Simple box", badge: true, attachOnly: true, selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level"></div></div>' },
     { name: "Shield box", group: "Simple box", badge: true, selector: ".shieldbox", html: '<div class="shieldbox"><div class="boxLabelInside"><b></b></div></div>' },
+    { name: "Max uses", group: "Simple box", maxUses: true, selector: ".simplebox > .simplebox", html: '<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>' },
     { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>
       `<div class="statbox"><div class="boxLabelInside"><b>${stat}</b></div><dl class="skills"><dt class="savingThrowProf">${stat} Saving Throw</dt>${skills.map(skill => `<dt class="skillProf">${skill}</dt>`).join("")}</dl></div>`).join("")}</div>` },
     { name: "Banner", selector: ".skill_banner", html: '<div class="skill_banner"><div class="banner"><p>Banner</p></div></div>' },

@@ -73,7 +73,8 @@
 
 
 /*Max uses rule*/
-.simplebox .simplebox {
+.simplebox .simplebox,
+.simplebox:not(.simplebox > .simplebox) > .simplebox {
 	--size: 0.3;
 	--borderScale: 0.55;
 
@@ -85,7 +86,8 @@
 	bottom: 10%;
 }
 
-.simplebox .simplebox .boxLabelOutside {
+.simplebox .simplebox .boxLabelOutside,
+.simplebox:not(.simplebox > .simplebox) > .simplebox > .boxLabelOutside {
 	color: var(--lightgray);
 	font-size: 6px;
 

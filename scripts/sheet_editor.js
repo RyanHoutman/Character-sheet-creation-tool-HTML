@@ -181,6 +181,9 @@
   // Components without a frame of their own that can sit directly inside a feature box.
   const componentSelector = ".spell_slots,.attack_list,.spell_list";
   const embedded = element => !!element?.matches(componentSelector) && isFeature(element.parentElement);
+  const isMaxUses = element => !!element?.matches(".simplebox > .simplebox");
+  const isMaxUsesHost = element => !!element?.matches(".simplebox") && !isMaxUses(element);
+  const maxUsesError = "Max uses can only be attached to a simple box.";
   // Simple boxes and shields can also be laid out by a container; the other small boxes only attach.
   const attachOnlySelector = ".levelbox,.smallbox";
   const attachOnlyError = "This box can only be attached: drop it on a feature box or banner, or select one first.";
@@ -216,13 +219,23 @@
     select(block);
   }
 
+  function attachMaxUses(block, target) {
+    if (!isMaxUsesHost(target) || block.contains(target)) throw new Error(maxUsesError);
+    if (Array.from(target.children).some(child => child !== block && child.matches(".simplebox"))) {
+      throw new Error("This simple box already has a Max uses box.");
+    }
+    layout.setPlace(block, target, { x: 1, y: 1, w: 1, h: 1 });
+    target.appendChild(block);
+    select(block);
+  }
+
   function controls() {
     ui.querySelector('[data-action="undo"]').disabled = !undo.length;
     ui.querySelector('[data-action="redo"]').disabled = !redo.length;
     ui.querySelector('[data-action="save"]').disabled = saving;
     ui.querySelector('[data-action="saveas"]').disabled = saving;
     ui.querySelector('[data-action="download"]').disabled = saving;
-    const movable = !!container(selected);
+    const movable = !!container(selected) && !isMaxUses(selected);
     const corner = attached(selected);
     for (const action of ["up", "down"]) {
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable;
@@ -231,8 +244,8 @@
       ui.querySelector(`[data-action="${action}"]`).disabled = !movable && !corner;
     }
     ui.querySelector('[data-action="duplicate"]').disabled = !movable && !embedded(selected);
-    ui.querySelector('[data-action="remove"]').disabled = !movable && !corner && !embedded(selected);
-    ui.querySelector('[data-action="parent"]').disabled = !movable && !corner && !embedded(selected);
+    ui.querySelector('[data-action="remove"]').disabled = !movable && !corner && !embedded(selected) && !isMaxUses(selected);
+    ui.querySelector('[data-action="parent"]').disabled = !movable && !corner && !embedded(selected) && !isMaxUses(selected);
     ui.querySelector(".se-convert").hidden = !roots().some(root => !layout.isContainer(root));
     positionHandle();
   }
@@ -288,7 +301,7 @@
   // The innermost element that is laid out by a container, or the page itself.
   function selectable(node) {
     for (let element = node; element && !element.matches(".page"); element = element.parentElement) {
-      if (isRoot(element) || attached(element) || embedded(element)) return element;
+      if (isRoot(element) || attached(element) || embedded(element) || isMaxUses(element)) return element;
       if (container(element) && layout.items(element.parentElement).includes(element)) return element;
     }
     return node?.closest(".page")?.querySelector(".page_cutout") || null;
@@ -328,8 +341,8 @@
   }
 
   function positionHandle() {
-    const nested = editing && (attached(selected) || embedded(selected)) && !resize;
-    const movable = editing && !!container(selected) && !resize;
+    const nested = editing && (attached(selected) || embedded(selected) || isMaxUses(selected)) && !resize;
+    const movable = editing && !!container(selected) && !isMaxUses(selected) && !resize;
     handle.hidden = !movable && !nested;
     edges.forEach(edge => {
       const stack = layout.mode(container(selected) || document.body) === "stack";
@@ -594,7 +607,7 @@
         })));
       }
     }
-    const parent = container(selected);
+    const parent = isMaxUses(selected) ? null : container(selected);
     const grid = parent && layout.mode(parent) === "grid";
     const field = (text, value, max) => {
       const label = document.createElement("label");
@@ -782,7 +795,8 @@
   // Where clicked palette entries go: the selected container, or the container of the selected block.
   function insertionTarget() {
     if (layout.isContainer(selected)) return { zone: selected };
-    const block = embedded(selected) && !container(selected) ? selected.parentElement : selected;
+    let block = selected;
+    while (isMaxUses(block) || ((embedded(block) || attached(block)) && !container(block))) block = block.parentElement;
     const zone = container(block);
     if (zone) return { zone, before: block.nextElementSibling };
     const root = roots().find(layout.isContainer);
@@ -796,6 +810,10 @@
     button.draggable = true;
     button.addEventListener("click", () => guarded(() => change(() => {
       const block = newBlock(index);
+      if (template.maxUses) {
+        attachMaxUses(block, isMaxUses(selected) ? selected.parentElement : selected);
+        return;
+      }
       if (block.matches(attachOnlySelector)) {
         const host = isFeature(selected) || isBanner(selected) ? selected :
           attached(selected) || embedded(selected) ? selected.parentElement : null;
@@ -876,6 +894,11 @@
 
   function dropTarget(event, block) {
     const template = block ? null : window.SheetEditorTemplates[drag.palette];
+    if (block ? isMaxUses(block) : template.maxUses) {
+      let host = event.target.closest?.(".simplebox");
+      if (isMaxUses(host)) host = host.parentElement;
+      return isMaxUsesHost(host) && host.closest(".page") && !block?.contains(host) ? { maxUses: host } : null;
+    }
     const badge = block ? block.matches(badgeSelector) : !!template.badge;
     const slots = block ? block.matches(componentSelector) : [ ".spell_slots", ".attack_list", ".spell_list" ].includes(template.selector);
     const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
@@ -885,7 +908,7 @@
       const rect = host.getBoundingClientRect();
       return { feature: host, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
-    if (block ? block.matches(attachOnlySelector) : badge && ![".simplebox", ".shieldbox"].includes(template.selector)) return null;
+    if (block ? block.matches(attachOnlySelector) : template.attachOnly) return null;
     let zone = event.target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
@@ -909,6 +932,17 @@
     if (!target) return;
     event.preventDefault();
     drop = target;
+    if (target.maxUses) {
+      const rect = target.maxUses.getBoundingClientRect();
+      const occupied = Array.from(target.maxUses.children).some(child => child !== drag.block && child.matches(".simplebox"));
+      Object.assign(preview.style, {
+        left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`
+      });
+      preview.classList.toggle("se-invalid", occupied);
+      preview.textContent = occupied ? "Occupied" : "Max uses";
+      preview.hidden = false;
+      return;
+    }
     if (target.feature) {
       const rect = target.feature.getBoundingClientRect();
       if (target.content) {
@@ -955,6 +989,8 @@
   document.addEventListener("drop", event => {
     if (event.target.closest("[data-se-text]")) {
       event.preventDefault();
+      drag = null;
+      clearDrop();
       notify("Paste plain text to edit this field; drop blocks onto a container instead.", true);
       return;
     }
@@ -966,12 +1002,17 @@
     drag = null;
     clearDrop();
     if (!target) {
-      const only = block ? block.matches(attachOnlySelector) :
-        palette !== undefined && newBlock(palette).matches(attachOnlySelector);
-      notify(only ? attachOnlyError : "Drop on a page or container.", true);
+      const template = palette !== undefined ? window.SheetEditorTemplates[palette] : null;
+      const maxUses = block ? isMaxUses(block) : template?.maxUses;
+      const only = block ? block.matches(attachOnlySelector) : template?.attachOnly;
+      notify(maxUses ? maxUsesError : only ? attachOnlyError : "Drop on a page or container.", true);
       return;
     }
     guarded(() => {
+      if (target.maxUses) {
+        change(() => attachMaxUses(block || newBlock(palette), target.maxUses));
+        return;
+      }
       if (target.feature) {
         change(() => target.content ? embedSlots(block || newBlock(palette), target.feature) :
           attach(block || newBlock(palette), target.feature, target.corner));
@@ -991,7 +1032,13 @@
     if (!resize) preview.hidden = true;
     drop = null;
   }
-  document.addEventListener("dragend", () => { drag = null; clearDrop(); });
+  document.addEventListener("dragend", () => {
+    if (drag && !drop && (drag.block ? isMaxUses(drag.block) : window.SheetEditorTemplates[drag.palette]?.maxUses)) {
+      notify(maxUsesError, true);
+    }
+    drag = null;
+    clearDrop();
+  });
 
   function finishText() {
     const text = document.querySelector("[data-se-text]");
@@ -1369,14 +1416,14 @@
           select(null);
           if (problems.length) notify(`Converted; ${problems.length} container(s) kept their old layout.`, true);
         }); break;
-        case "parent": select(attached(selected) || embedded(selected) ? selected.parentElement : selectable(container(selected)) || null); break;
-        case "remove": if (container(selected) || attached(selected) || embedded(selected)) change(() => {
+        case "parent": select(attached(selected) || embedded(selected) || isMaxUses(selected) ? selected.parentElement : selectable(container(selected)) || null); break;
+        case "remove": if (container(selected) || attached(selected) || embedded(selected) || isMaxUses(selected)) change(() => {
           const parent = selected.parentElement;
           selected.remove();
           reconcile(parent);
           select(parent);
         }); break;
-        case "duplicate": if (container(selected) || embedded(selected)) change(() => {
+        case "duplicate": if (!isMaxUses(selected) && (container(selected) || embedded(selected))) change(() => {
           const parent = container(selected) || selected.parentElement;
           const value = layout.place(selected);
           const copy = duplicate(selected);
@@ -1394,7 +1441,7 @@
         }); break;
         case "left": case "right": if (attached(selected)) { change(() => attach(selected, selected.parentElement, action)); break; }
         // falls through
-        case "up": case "down": if (container(selected)) change(() => {
+        case "up": case "down": if (!isMaxUses(selected) && container(selected)) change(() => {
           const parent = container(selected);
           const forward = action === "down" || action === "right";
           if (layout.mode(parent) === "grid") {

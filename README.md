@@ -45,8 +45,8 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
   attached small box when the editor opens.
 - The **Simple box** tab in **Add** opens a list beside the sidebar with **Simple box**, **Circle box**, **Square box**,
-  **Ornate box**, **Level box**, and **Shield box**. Simple boxes and shields can be placed in a container; the other
-  boxes attach to a feature box or banner. Edit **Text** in **Selected**, or double-click the text on the sheet.
+  **Ornate box**, **Level box**, **Shield box**, and **Max uses**. Simple boxes and shields can be placed in a container;
+  the circle, square, ornate, and level boxes attach to a feature box or banner. Edit **Text** in **Selected**, or double-click the text on the sheet.
   For simple boxes and shields, **Text** changes the label; new boxes start with an empty label.
   Drag a small box (from the list or with the blue handle) onto a feature box to snap it to the top left or top right
   corner, or onto a banner to attach it to its left or right side, whichever half you drop on. Each corner or side
@@ -58,6 +58,9 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   square span (2x2, 3x3, ...) it is the largest square that fits, centred; on any other span it stretches to fill the
   whole area.
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
+- **Max uses** attaches a small labelled box to the bottom right of a simple box. Select a simple box and click
+  **Max uses**, or drag it onto the box. Each simple box holds one; select the tracker to edit its label, remove it,
+  or drag it to another simple box. Existing nested max-uses boxes can be edited in the same way.
 - **Spell slots** adds only the slot bubbles, without a frame. Drag them into a feature box or another container,
   or select a feature box before clicking **Add > Spell slots**. The frame and bubbles can be selected and moved separately.
   In **Selected**, choose **Caster type** (Full, Half, Third, or Warlock) and **Class level** (1-20).

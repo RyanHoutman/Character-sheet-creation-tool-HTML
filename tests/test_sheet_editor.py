@@ -453,7 +453,9 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         for entry, group in self.page.evaluate("() => SheetEditorTemplates.map(entry => [entry.name, entry.group || null])"):
             attach_only = group and entry not in ("Simple box", "Shield box")
-            host = self.page.locator(".textbox_stacked_top").first if attach_only else self.page.locator(".page_cutout").first
+            host = (self.page.locator(".simplebox").filter(has_text="Speed").first if entry == "Max uses"
+                    else self.page.locator(".textbox_stacked_top").first if attach_only
+                    else self.page.locator(".page_cutout").first)
             host.dispatch_event("click")
             (self.small_box(entry) if group else self.button(entry)).click()
             self.assertEqual(self.page.locator(".se-selection").inner_text(), entry)
@@ -1146,7 +1148,7 @@ class SheetEditorTests(unittest.TestCase):
         tab.click()
         flyout = self.page.locator(".se-flyout")
         self.assertEqual(flyout.locator("button").all_text_contents(),
-                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield box"])
+                         ["Simple box", "Circle box", "Square box", "Ornate box", "Level box", "Shield box", "Max uses"])
         self.assertLessEqual(flyout.bounding_box()["x"] + flyout.bounding_box()["width"],
                              self.page.locator(".se-sidebar").bounding_box()["x"])
         self.page.locator(".page_cutout").first.dispatch_event("click")
@@ -1220,8 +1222,12 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.small_box("Simple box").click()
         simple = self.page.locator(".se-selected")
+        simple.evaluate("el => el.id = 'span-test-simple'")
+        simple = self.page.locator("#span-test-simple")
         self.page.get_by_label("Text", exact=True).fill("Box")
         self.page.get_by_label("Text", exact=True).press("Tab")
+        self.small_box("Max uses").click()
+        tracker = simple.locator(":scope > .simplebox")
         frame = """el => { const a = el.getBoundingClientRect(), s = getComputedStyle(el, '::before');
             return [a.width, a.height, parseFloat(s.width), parseFloat(s.height),
                     parseFloat(s.left) + parseFloat(s.width) / 2 - a.width / 2, parseFloat(s.top) + parseFloat(s.height) / 2 - a.height / 2]; }"""
@@ -1244,6 +1250,14 @@ class SheetEditorTests(unittest.TestCase):
             }""")
             self.assertAlmostEqual(label_position[0], area_w / 2, delta=1)
             self.assertAlmostEqual(label_position[1], (area_h - frame_h) / 2 + 96 / 25.4, delta=1)
+            tracker_position = tracker.evaluate("""el => {
+                const box = el.parentElement.getBoundingClientRect(), child = el.getBoundingClientRect();
+                const frame = getComputedStyle(el.parentElement, '::before');
+                return [child.right - box.left, parseFloat(frame.left) + parseFloat(frame.width) * 0.9,
+                        child.bottom - box.top, parseFloat(frame.top) + parseFloat(frame.height) * 0.9];
+            }""")
+            self.assertAlmostEqual(tracker_position[0], tracker_position[1], delta=1, msg=f"{w}x{h}")
+            self.assertAlmostEqual(tracker_position[2], tracker_position[3], delta=1, msg=f"{w}x{h}")
             self.assertGreater(area_w, 18.5 * 96 / 25.4 if w == 2 else 0)
 
     def test_legacy_banner_tag_images_become_small_boxes(self):
@@ -1512,6 +1526,138 @@ class SheetEditorTests(unittest.TestCase):
         label.dblclick()
         self.assertEqual(self.page.locator("[data-se-text]").text_content(), "Max uses")
 
+    def test_max_uses_add_edit_undo_and_roundtrip(self):
+        self.open(Path("index.html"))
+        self.edit()
+        legacy = self.page.locator(".simplebox").filter(has_text="Cool Ability").locator(":scope > .simplebox")
+        legacy.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Max uses")
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "Max uses")
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Simple box")
+
+        host = self.page.locator(".simplebox").filter(has_text="Speed").first
+        host.evaluate("el => el.id = 'max-uses-host'")
+        host = self.page.locator("#max-uses-host")
+        host.dispatch_event("click")
+        self.small_box("Max uses").click()
+        tracker = host.locator(":scope > .simplebox")
+        self.assertEqual(tracker.count(), 1)
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Max uses")
+        self.assertEqual(tracker.locator(":scope > .boxLabelOutside").text_content(), "Max uses")
+        self.assertTrue(self.button("Duplicate").is_disabled())
+        self.assertTrue(self.button("Remove").is_enabled())
+        self.assertAlmostEqual(tracker.bounding_box()["width"], 18.5 * 0.3 * 96 / 25.4, delta=1)
+        position = tracker.evaluate("""el => {
+            const box = el.parentElement.getBoundingClientRect(), child = el.getBoundingClientRect();
+            const frame = getComputedStyle(el.parentElement, '::before');
+            return [child.right - box.left, parseFloat(frame.left) + parseFloat(frame.width) * 0.9,
+                    child.bottom - box.top, parseFloat(frame.top) + parseFloat(frame.height) * 0.9];
+        }""")
+        self.assertAlmostEqual(position[0], position[1], delta=1)
+        self.assertAlmostEqual(position[2], position[3], delta=1)
+
+        self.page.get_by_label("Text", exact=True).fill("Charges")
+        self.page.get_by_label("Text", exact=True).press("Tab")
+        self.button("Undo").click()
+        self.assertEqual(tracker.locator(":scope > .boxLabelOutside").text_content(), "Max uses")
+        self.button("Undo").click()
+        self.assertEqual(tracker.count(), 0)
+        self.button("Redo").click()
+        self.button("Redo").click()
+        self.assertEqual(tracker.locator(":scope > .boxLabelOutside").text_content(), "Charges")
+
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        tracker.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Max uses")
+        self.assertEqual(self.page.get_by_label("Text", exact=True).input_value(), "Charges")
+        self.button("Remove").click()
+        self.assertEqual(tracker.count(), 0)
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Simple box")
+        self.button("Undo").click()
+        self.assertEqual(tracker.locator(":scope > .boxLabelOutside").text_content(), "Charges")
+
+    def test_max_uses_drag_between_boxes_and_reject_invalid_targets(self):
+        self.open(Path("index.html"))
+        self.edit()
+        first = self.page.locator(".simplebox").filter(has_text="Initiative").first
+        second = self.page.locator(".simplebox").filter(has_text="Speed").first
+        first.evaluate("el => el.id = 'max-uses-first'")
+        second.evaluate("el => el.id = 'max-uses-second'")
+        first, second = self.page.locator("#max-uses-first"), self.page.locator("#max-uses-second")
+        self.small_box("Max uses").drag_to(first, target_position={"x": 8, "y": 12})
+        self.assertEqual(first.locator(":scope > .simplebox").count(), 1)
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Max uses")
+        self.small_box("Max uses").click()
+        self.assertIn("already has a Max uses box", self.page.locator(".se-status").text_content())
+        self.assertEqual(first.locator(":scope > .simplebox").count(), 1)
+
+        self.page.locator(".se-handle").drag_to(second, target_position={"x": 8, "y": 12})
+        self.assertEqual(first.locator(":scope > .simplebox").count(), 0)
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 1)
+        occupied = self.page.locator(".simplebox").filter(has_text="Cool Ability").locator(":scope > .simplebox")
+        self.page.locator(".se-handle").drag_to(occupied)
+        self.assertIn("already has a Max uses box", self.page.locator(".se-status").text_content())
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 1)
+        self.assertEqual(occupied.count(), 1)
+        self.button("Undo").click()
+        self.assertEqual(first.locator(":scope > .simplebox").count(), 1)
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 0)
+        self.button("Redo").click()
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 1)
+
+        feature = self.page.locator(".textbox_stacked_top").first
+        self.small_box("Max uses").drag_to(feature, target_position={"x": 20, "y": 20})
+        self.assertIn("can only be attached to a simple box", self.page.locator(".se-status").text_content())
+        self.button("Preview sheet").click()
+        self.button("Edit sheet").click()
+        second.locator(":scope > .simplebox").dispatch_event("click")
+        self.page.locator(".se-handle").drag_to(feature, target_position={"x": 20, "y": 20})
+        self.assertIn("can only be attached to a simple box", self.page.locator(".se-status").text_content())
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 1)
+        feature.dispatch_event("click")
+        self.small_box("Max uses").click()
+        self.assertIn("can only be attached to a simple box", self.page.locator(".se-status").text_content())
+        self.assertEqual(second.locator(":scope > .simplebox").count(), 1)
+
+    def test_max_uses_keeps_its_size_in_scaled_hp_boxes(self):
+        self.open(Path("index.html"))
+        self.edit()
+        host = self.page.locator(".hpbox > .simplebox").first
+        self.small_box("Max uses").drag_to(host, target_position={"x": 10, "y": 10})
+        tracker = host.locator(":scope > .simplebox")
+        self.assertEqual(tracker.count(), 1)
+        self.assertAlmostEqual(tracker.bounding_box()["width"], 18.5 * 0.3 * 96 / 25.4, delta=1)
+        label = tracker.locator(":scope > .boxLabelOutside")
+        self.assertAlmostEqual(label.evaluate("el => parseFloat(getComputedStyle(el).top)"), 1.5 * 96 / 25.4, delta=1)
+        self.assertAlmostEqual(label.bounding_box()["width"], 10 * 96 / 25.4, delta=1)
+        self.assertEqual(host.evaluate("el => getComputedStyle(el).getPropertyValue('--size').trim()"), "0.6")
+        self.assertAlmostEqual(host.locator(":scope > .boxLabelOutside").evaluate(
+            "el => parseFloat(getComputedStyle(el).top)"), 11 * 96 / 25.4, delta=1)
+
+    def test_max_uses_host_can_be_duplicated_and_followed_by_another_box(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'max-uses-stack'")
+        shadow = self.page.locator("#max-uses-stack")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.small_box("Simple box").click()
+        self.small_box("Max uses").click()
+        self.small_box("Simple box").click()
+        boxes = shadow.locator(":scope > .simplebox")
+        self.assertEqual(boxes.count(), 2)
+        self.assertEqual(boxes.nth(0).locator(":scope > .simplebox").count(), 1)
+        self.assertEqual(boxes.nth(1).locator(":scope > .simplebox").count(), 0)
+        boxes.nth(0).dispatch_event("click")
+        self.button("Duplicate").click()
+        self.assertEqual(boxes.count(), 3)
+        self.assertEqual(shadow.locator(":scope > .simplebox > .simplebox").count(), 2)
+
     def test_attached_simple_box_label_does_not_change_feature_layout(self):
         self.open(Path("index.html"))
         self.edit()
@@ -1613,6 +1759,10 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator(".se-handle").drag_to(feature, target_position={"x": 5, "y": 5})
         self.assertEqual(feature.locator(":scope > #attached-simple[data-corner='left']").count(), 1)
         assert_format(simple)
+        self.small_box("Max uses").click()
+        self.assertEqual(simple.locator(":scope > .simplebox > .boxLabelOutside").text_content(), "Max uses")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Max uses")
+        self.button("Select parent").click()
         self.button("Right").click()
         self.assertIn("already has a box", self.page.locator(".se-status").text_content())
         self.assertEqual(simple.get_attribute("data-corner"), "left")
@@ -1640,6 +1790,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(feature.locator(":scope > #attached-simple[data-corner='left']").count(), 1)
         assert_format(shield)
         assert_format(simple)
+        self.assertEqual(simple.locator(":scope > .simplebox > .boxLabelOutside").text_content(), "Max uses")
         self.page.emulate_media(media="print")
         assert_format(shield)
         assert_format(simple)
