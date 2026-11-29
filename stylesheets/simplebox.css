@@ -9,7 +9,8 @@
 	width: 100%;
 }
 
-.levelbox > .level, .smallbox > .level {
+.levelbox > .level, .smallbox > .level,
+:is(.simplebox, .shieldbox)[data-corner] > :is(.boxLabelInside, .boxLabelOutside, boxlabel-inside, boxlabel-outside) {
 	position: absolute;
 	top: 1.3mm;
 	left: 1.35mm;
@@ -79,6 +80,7 @@
 	margin-top: 0;
 
 	position: absolute;
+	z-index: 1;
 	right: 10%;
 	bottom: 10%;
 }
@@ -94,10 +96,38 @@
 	top: 1.5mm;
 }
 /* Shapes other than the level box are closed, so their text sits in the middle. */
-.smallbox > .level {
+.smallbox > .level,
+:is(.simplebox, .shieldbox)[data-corner] > :is(.boxLabelInside, .boxLabelOutside, boxlabel-inside, boxlabel-outside) {
 	top: 0;
 	bottom: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+}
+
+:is(.simplebox, .shieldbox)[data-corner] > :is(.boxLabelInside, .boxLabelOutside, boxlabel-inside, boxlabel-outside) {
+	margin: 0;
+	width: auto;
+	text-transform: none;
+	color: inherit;
+}
+
+:is(.simplebox, .shieldbox)[data-corner] > :is(.boxLabelInside, .boxLabelOutside, boxlabel-inside, boxlabel-outside) :is(b, strong) {
+	font-weight: inherit;
+}
+
+/* Keep values saved by earlier editors in their original position. */
+.simplebox > .level, .shieldbox > .level {
+	position: absolute;
+	top: 28%;
+	bottom: 10%;
+	left: 12%;
+	right: 12%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: helvetica;
+	font-size: 16px;
+	font-weight: bold;
+	text-align: center;
 }

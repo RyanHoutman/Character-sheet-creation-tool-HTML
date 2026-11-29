@@ -45,14 +45,15 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
   attached small box when the editor opens.
 - The **Simple box** tab in **Add** opens a list beside the sidebar with **Simple box**, **Circle box**, **Square box**,
-  **Ornate box**, and **Level box**. Only the **Simple box** can be placed in a container; click it to add it to the
-  selected container, or drag it onto the page. The other boxes can only be attached: drag them onto a feature box or
-  banner, or select one and click the box to attach it to a free side. Edit a box's **Text** value (empty by default)
-  in **Selected**, or double-click its text.
+  **Ornate box**, **Level box**, and **Shield**. Simple boxes and shields can be placed in a container; the other
+  boxes attach to a feature box or banner. Edit **Text** in **Selected**, or double-click the text on the sheet.
+  For simple boxes and shields, **Text** changes the label; a new shield starts with the label "AC".
   Drag a small box (from the list or with the blue handle) onto a feature box to snap it to the top left or top right
   corner, or onto a banner to attach it to its left or right side, whichever half you drop on. Each corner or side
-  holds one box. **Left**/**Right** switch sides; drag a simple box onto a container to detach it.
-  A simple box is full size in a container, as tall as the banner on a banner, and level-box size in a feature corner.
+  holds one box. **Left**/**Right** switch sides; drag a simple box or shield onto a container to detach it.
+  Simple boxes and shields keep their normal size in a container, match the banner height when attached to a banner,
+  and shrink to level-box size in a feature corner. Their attached labels use the ornate box's centred, bold text format;
+  detaching restores their normal label formatting.
   In a grid container a simple box keeps its normal size in a single cell. Spanning more cells it fills them: on a
   square span (2x2, 3x3, ...) it is the largest square that fits, centred; on any other span it stretches to fill the
   whole area.

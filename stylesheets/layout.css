@@ -113,6 +113,13 @@ case needs container units; everything else uses percentages, which stay correct
 	right: calc(100% - var(--frame-x) - var(--frame-w));
 }
 
+[data-layout="grid"] > .simplebox:not([data-corner]) > .level {
+	top: calc(var(--frame-y) + var(--frame-h) * 0.28);
+	bottom: calc(100% - var(--frame-y) - var(--frame-h) * 0.9);
+	left: calc(var(--frame-x) + var(--frame-w) * 0.12);
+	right: calc(100% - var(--frame-x) - var(--frame-w) * 0.88);
+}
+
 [data-layout="grid"] > .simplebox:not([data-corner]) > .boxLabelOutside {
 	top: calc(var(--frame-y) - 1.9mm);
 	left: var(--frame-x);

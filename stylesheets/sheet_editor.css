@@ -66,6 +66,10 @@
   .se-empty { min-height: 12mm !important; min-width: 12mm !important; }
   body.se-editing .page [data-layout] { outline: 1px dashed #1267c466; outline-offset: -1px; }
   [contenteditable][data-se-text] { cursor: text; outline: 1px dotted #1267c4; min-height: 1em; }
+  :is(.simplebox,.shieldbox) > :is(.boxLabelInside,.boxLabelOutside,boxlabel-inside,boxlabel-outside) > b[data-se-text] {
+    display: inline-block;
+    min-width: 1em;
+  }
 }
 @media print {
   #sheet-editor, [data-sheet-runtime]:not(link):not(script) { display: none !important; }

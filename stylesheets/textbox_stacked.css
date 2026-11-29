@@ -45,11 +45,11 @@
 	padding: 3mm 1mm 3mm 1mm;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone):has(.boxLabelInside, boxlabel-inside) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone):has(> .boxLabelInside, > boxlabel-inside) {
 	padding-top: 5mm;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) :is(.boxLabelInside, boxlabel-inside) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) > :is(.boxLabelInside, boxlabel-inside) {
 	margin: 1mm 2mm;
 	position: absolute;
 	top: 0;
@@ -61,7 +61,7 @@
 	font-weight: bold;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) :is(.boxLabelInside, boxlabel-inside) hr {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone) > :is(.boxLabelInside, boxlabel-inside) hr {
 	width: 60%;
 	margin: 0.25mm 20% 0;
 
@@ -71,26 +71,26 @@
 	border: none;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big):has(.leveltag, > .levelbox, > .smallbox, > .simplebox[data-corner]) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big):has(.leveltag, > .levelbox, > .smallbox, > .simplebox[data-corner], > .shieldbox[data-corner]) {
 	margin-top: 2mm;
 }
 
 /* Small boxes dropped onto a feature box snap to its top right (default) or top left corner. */
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox[data-corner]) {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox[data-corner], .shieldbox[data-corner]) {
 	position: absolute;
 	top: -2mm;
 	right: -0.5mm;
 }
 
-/* A simple box shrinks to the size of the other corner boxes. */
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > .simplebox[data-corner] {
+/* Simple boxes and shields shrink to the size of the other corner boxes. */
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.simplebox, .shieldbox)[data-corner] {
 	width: 8mm;
 	height: 8mm;
 	border-image-width: 1.5mm;
 	margin: 0;
 }
 
-:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox)[data-corner="left"] {
+:is(.textbox_stacked_top, .textbox_stacked_middle, .textbox_stacked_bottom, .textbox_stacked_lone, .textbox_big, textbox-big) > :is(.levelbox, .smallbox, .simplebox, .shieldbox)[data-corner="left"] {
 	right: auto;
 	left: -0.5mm;
 }

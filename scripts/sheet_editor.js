@@ -173,7 +173,7 @@
   const featureSelector = window.SheetEditorTemplates.find(entry => entry.name === "Feature box").selector;
   const isFeature = element => !!element?.matches(featureSelector);
   // Small boxes snapped into a corner of a feature box or a side of a banner rather than laid out by a container.
-  const badgeSelector = ".levelbox,.smallbox,.simplebox";
+  const badgeSelector = ".levelbox,.smallbox,.simplebox,.shieldbox";
   const isBanner = element => !!element?.matches(".skill_banner");
   const attached = element => !!element?.matches(badgeSelector) &&
     (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
@@ -181,7 +181,7 @@
   // Components without a frame of their own that can sit directly inside a feature box.
   const componentSelector = ".spell_slots,.attack_list,.spell_list";
   const embedded = element => !!element?.matches(componentSelector) && isFeature(element.parentElement);
-  // Only the simple box may be laid out by a container; the other small boxes look wrong there and only attach.
+  // Simple boxes and shields can also be laid out by a container; the other small boxes only attach.
   const attachOnlySelector = ".levelbox,.smallbox";
   const attachOnlyError = "This box can only be attached: drop it on a feature box or banner, or select one first.";
 
@@ -420,6 +420,32 @@
     select(block);
   }
 
+  function boxLabel(box) {
+    return box.querySelector(":scope > .boxLabelInside, :scope > boxlabel-inside") ||
+      box.querySelector(":scope > .boxLabelOutside, :scope > boxlabel-outside");
+  }
+
+  function createBoxLabel(box) {
+    const label = document.createElement("div");
+    label.className = "boxLabelInside";
+    label.appendChild(document.createElement("b"));
+    box.prepend(label);
+    return label;
+  }
+
+  function setLabelText(label, value) {
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const first = nodes.find(node => node.nodeValue.trim()) || nodes[0];
+    if (first) {
+      first.nodeValue = value;
+      nodes.filter(node => node !== first).forEach(node => { node.nodeValue = ""; });
+    } else {
+      (label.querySelector("b, strong") || label).prepend(document.createTextNode(value));
+    }
+  }
+
   // Controls for the selected block's properties and layout.
   function showLayout() {
     layoutPanel.replaceChildren();
@@ -478,16 +504,7 @@
           }
           box.prepend(label);
         }
-        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-        const nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        const first = nodes.find(node => node.nodeValue.trim()) || nodes[0];
-        if (first) {
-          first.nodeValue = value;
-          nodes.filter(node => node !== first).forEach(node => { node.nodeValue = ""; });
-        } else {
-          label.prepend(document.createTextNode(value));
-        }
+        setLabelText(label, value);
         if (shadowbox && layout.isContainer(box)) label.setAttribute("data-shadowbox-title", "");
       })));
     }
@@ -502,6 +519,17 @@
           box.appendChild(level);
         }
         level.textContent = field.value.trim();
+      })));
+    }
+    if (selected.matches(".simplebox,.shieldbox")) {
+      const box = selected;
+      let label = boxLabel(box);
+      const field = input("Text", label?.textContent.trim() || "", layoutPanel);
+      field.addEventListener("change", () => guarded(() => change(() => {
+        const value = field.value.trim();
+        if (value === (label?.textContent.trim() || "")) return;
+        if (!label) label = createBoxLabel(box);
+        setLabelText(label, value);
       })));
     }
     if (selected.matches(".spell_slots")) {
@@ -857,7 +885,7 @@
       const rect = host.getBoundingClientRect();
       return { feature: host, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
-    if (block ? block.matches(attachOnlySelector) : template.selector !== ".simplebox" && badge) return null;
+    if (block ? block.matches(attachOnlySelector) : badge && ![".simplebox", ".shieldbox"].includes(template.selector)) return null;
     let zone = event.target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
@@ -982,7 +1010,9 @@
   });
   document.addEventListener("dblclick", event => {
     if (!editing || event.composedPath().includes(ui)) return;
-    const text = event.target.closest(textSelector);
+    let text = event.target.closest(textSelector);
+    const box = event.target.matches(".simplebox,.shieldbox") ? event.target : null;
+    if (!text && box) text = boxLabel(box) || box;
     if (!text || !text.closest(".page")) return;
     if (text.closest("inventory-section,inventory-line")) {
       select(text.closest("inventory-section,inventory-line"));
@@ -994,9 +1024,16 @@
       notify("Edit spell slots through Caster type and Class level in Selected.");
       return;
     }
-    if (text.querySelector(blockSelector + ",img,script")) return;
+    if (text !== box && text.querySelector(blockSelector + ",img,script")) return;
     finishText();
     textBefore = snapshot();
+    if (text === box) {
+      text = createBoxLabel(box);
+    }
+    // Keep typed text inside an existing empty bold label.
+    const bold = text.parentElement?.matches(".simplebox,.shieldbox") && !text.textContent.trim() &&
+      text.matches(".boxLabelInside,boxlabel-inside,.boxLabelOutside,boxlabel-outside") && text.querySelector(":scope > b:only-child");
+    if (bold) text = bold;
     text.setAttribute("data-se-text", "");
     text.contentEditable = "true";
     text.focus();

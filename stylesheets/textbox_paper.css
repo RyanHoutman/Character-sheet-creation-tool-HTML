@@ -11,11 +11,11 @@
 	margin: 1mm;
 }
 
-.textbox_paper:has(.boxLabelInside) {
+.textbox_paper:has(> .boxLabelInside) {
 	padding-top: 4.3mm;
 }
 
-.textbox_paper .boxLabelInside {
+.textbox_paper > .boxLabelInside {
 	margin: 1mm 2mm;
 	position: absolute;
 	top: 0;
@@ -24,7 +24,7 @@
 	text-align: center;
 }
 
-.textbox_paper .boxLabelInside hr {
+.textbox_paper > .boxLabelInside hr {
 	width: 60%;
 	margin: 0 20%;
 
@@ -48,11 +48,11 @@ textbox-paper {
 	margin: 1mm;
 }
 
-textbox-paper:has(boxlabel-inside) {
+textbox-paper:has(> boxlabel-inside) {
 	padding-top: 4.3mm;
 }
 
-textbox-paper boxlabel-inside {
+textbox-paper > boxlabel-inside {
 	margin: 1mm 2mm;
 	position: absolute;
 	top: 0;
@@ -61,7 +61,7 @@ textbox-paper boxlabel-inside {
 	text-align: center;
 }
 
-textbox-paper boxlabel-inside hr {
+textbox-paper > boxlabel-inside hr {
 	width: 60%;
 	margin: 0 20%;
 

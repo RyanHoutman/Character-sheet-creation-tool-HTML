@@ -20,6 +20,7 @@
       html: `<div class="smallbox"><img src="elements/smallbox_${image}.png"><div class="level"></div></div>`
     })),
     { name: "Level box", group: "Simple box", badge: true, selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level"></div></div>' },
+    { name: "Shield", group: "Simple box", badge: true, selector: ".shieldbox", html: '<div class="shieldbox"><div class="boxLabelInside"><b>AC</b></div></div>' },
     { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>
       `<div class="statbox"><div class="boxLabelInside"><b>${stat}</b></div><dl class="skills"><dt class="savingThrowProf">${stat} Saving Throw</dt>${skills.map(skill => `<dt class="skillProf">${skill}</dt>`).join("")}</dl></div>`).join("")}</div>` },
     { name: "Banner", selector: ".skill_banner", html: '<div class="skill_banner"><div class="banner"><p>Banner</p></div></div>' },

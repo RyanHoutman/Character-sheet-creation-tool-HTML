@@ -34,7 +34,7 @@
 }
 
 /* Attached small boxes take the full banner height. */
-.skill_banner > :is(.levelbox, .smallbox, .simplebox) {
+.skill_banner > :is(.levelbox, .smallbox, .simplebox, .shieldbox) {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -43,7 +43,7 @@
 	margin: 0;
 }
 
-.skill_banner > :is(.levelbox, .smallbox, .simplebox)[data-corner="right"] {
+.skill_banner > :is(.levelbox, .smallbox, .simplebox, .shieldbox)[data-corner="right"] {
 	left: auto;
 	right: 0;
 }
@@ -61,6 +61,10 @@
 .skill_banner > .simplebox {
 	width: 0.9cm;
 	border-image-width: 1.6mm;
+}
+
+.skill_banner > .shieldbox[data-corner] {
+	width: 0.9cm;
 }
 
 .skill_banner .tag1 {

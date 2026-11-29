@@ -17,11 +17,11 @@
 	grid-row-gap: 0.5mm;
 }
 
-.textbox_big:has(.boxLabelInside) {
+.textbox_big:has(> .boxLabelInside) {
 	padding-top: 5mm;
 }
 
-.textbox_big .boxLabelInside {
+.textbox_big > .boxLabelInside {
 	margin: 1mm 2mm;
 	position: absolute;
 	top: 0;
@@ -30,7 +30,7 @@
 	text-align: center;
 }
 
-.textbox_big .boxLabelInside hr {
+.textbox_big > .boxLabelInside hr {
 	width: 60%;
 	margin: 0 20%;
 
@@ -71,11 +71,11 @@ textbox-big {
 	grid-row-gap: 0.5mm;
 }
 
-textbox-big:has(boxlabel-inside) {
+textbox-big:has(> boxlabel-inside) {
 	padding-top: 5.5mm;
 }
 
-textbox-big boxlabel-inside {
+textbox-big > boxlabel-inside {
 	margin: 1mm 2mm;
 	position: absolute;
 	top: 0;
@@ -84,7 +84,7 @@ textbox-big boxlabel-inside {
 	text-align: center;
 }
 
-textbox-big boxlabel-inside hr {
+textbox-big > boxlabel-inside hr {
 	width: 60%;
 	margin: 0 20%;
 
