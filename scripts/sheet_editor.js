@@ -118,7 +118,8 @@
 
   const container = element => element?.parentElement && layout.isContainer(element.parentElement) ? element.parentElement : null;
   const isRoot = element => !!element?.matches(".page_cutout");
-  const isFeature = element => !!element && stacked.some(cls => element.classList.contains(cls));
+  const featureSelector = window.SheetEditorTemplates.find(entry => entry.name === "Feature box").selector;
+  const isFeature = element => !!element?.matches(featureSelector);
   // A level box snapped into a corner of a feature box rather than laid out by a container.
   const attached = element => !!element?.matches(".levelbox") && isFeature(element.parentElement);
 
@@ -342,29 +343,37 @@
   function showLayout() {
     layoutPanel.replaceChildren();
     if (!editing || !selected) return;
-    const feature = stacked.some(cls => selected.classList.contains(cls));
+    const feature = isFeature(selected);
     const shadowbox = selected.matches(".shadowbox,shadow-box");
     if (feature) {
       const box = selected;
       const label = document.createElement("label");
-      label.append("Position");
-      const position = document.createElement("select");
-      position.setAttribute("aria-label", "Position");
-      position.replaceChildren(...[["", "Automatic"], ...stacked.map((cls, index) =>
-        [cls, ["Top", "Middle", "Bottom", "Standalone"][index]])].map(([value, text]) => {
+      label.append("Type");
+      const type = document.createElement("select");
+      type.setAttribute("aria-label", "Type");
+      type.replaceChildren(...[["", "Automatic"], ...stacked.map((cls, index) =>
+        [cls, ["Top", "Middle", "Bottom", "Standalone"][index]]), ["textbox_big", "Standalone fancy"]].map(([value, text]) => {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = text;
         return option;
       }));
-      position.value = box.getAttribute("data-feature-position") || "";
-      position.addEventListener("change", () => guarded(() => change(() => {
-        if (position.value && !stacked.includes(position.value)) throw new Error("Choose a valid feature box position.");
-        if (position.value) box.setAttribute("data-feature-position", position.value);
+      type.value = box.matches(".textbox_big, textbox-big") && !stacked.some(cls => box.classList.contains(cls))
+        ? "textbox_big" : box.getAttribute("data-feature-position") || "";
+      type.addEventListener("change", () => guarded(() => change(() => {
+        if (type.value && type.value !== "textbox_big" && !stacked.includes(type.value)) throw new Error("Choose a valid feature box type.");
+        if (type.value === "textbox_big") {
+          box.classList.remove(...stacked);
+          if (!box.matches("textbox-big")) box.classList.add("textbox_big");
+        } else {
+          box.classList.remove("textbox_big");
+          if (!stacked.some(cls => box.classList.contains(cls))) box.classList.add("textbox_stacked_lone");
+        }
+        if (stacked.includes(type.value)) box.setAttribute("data-feature-position", type.value);
         else box.removeAttribute("data-feature-position");
         reconcile(box.parentElement);
       })));
-      label.appendChild(position);
+      label.appendChild(type);
       layoutPanel.appendChild(label);
     }
     if (shadowbox || feature) {
@@ -378,9 +387,9 @@
           title.remove();
           return;
         }
-        const label = title || document.createElement(box.matches("shadow-box") ? "boxlabel-inside" : "div");
+        const label = title || document.createElement(box.matches("shadow-box, textbox-big") ? "boxlabel-inside" : "div");
         if (!title) {
-          if (!box.matches("shadow-box")) label.className = "boxLabelInside";
+          if (!box.matches("shadow-box, textbox-big")) label.className = "boxLabelInside";
           if (feature) {
             const bold = document.createElement("b");
             bold.appendChild(document.createTextNode(""));
@@ -630,8 +639,8 @@
   function dropTarget(event, block) {
     const levelbox = block ? block.matches(".levelbox") :
       window.SheetEditorTemplates[drag.palette].selector === ".levelbox";
-    const feature = levelbox && event.target.closest?.(".page " + stacked.map(cls => "." + cls).join(","));
-    if (feature && !block?.contains(feature)) {
+    const feature = levelbox && event.target.closest?.(featureSelector);
+    if (feature && feature.closest(".page") && !block?.contains(feature)) {
       const rect = feature.getBoundingClientRect();
       return { feature, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
