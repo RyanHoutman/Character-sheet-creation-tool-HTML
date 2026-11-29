@@ -597,6 +597,183 @@ class SheetEditorTests(unittest.TestCase):
             self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
             self.assertEqual(feature.locator(":scope > .text").text_content(), "")
 
+    def test_stacked_grid_borders_follow_position_when_added_above(self):
+        for method in ("click", "drag"):
+            with self.subTest(method=method):
+                self.open(Path("index.html"))
+                self.edit()
+                self.page.locator(".page_cutout").first.dispatch_event("click")
+                self.button("Shadowbox").click()
+                self.page.locator(".se-selected").evaluate("el => el.id = 'grid-stack-host'")
+                host = self.page.locator("#grid-stack-host")
+                self.page.get_by_label("Rows", exact=True).fill("4")
+                self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+                self.button("Stacked box").click()
+                self.page.locator(".se-selected").evaluate("el => el.id = 'grid-stack-lower'")
+                lower = self.page.locator("#grid-stack-lower")
+                self.page.get_by_label("Height", exact=True).fill("1")
+                self.page.get_by_label("Height", exact=True).dispatch_event("change")
+                self.page.get_by_label("Row", exact=True).fill("3")
+                self.page.get_by_label("Row", exact=True).dispatch_event("change")
+                if method == "click":
+                    self.button("Stacked box").click()
+                else:
+                    lines = host.evaluate("el => SheetLayout.lines(el, 'y')")
+                    self.button("Stacked box").drag_to(host, target_position={
+                        "x": host.bounding_box()["width"] / 2,
+                        "y": (lines[0] + lines[1]) / 2 - host.bounding_box()["y"]
+                    })
+                self.page.locator(".se-selected").evaluate("el => el.id = 'grid-stack-upper'")
+                upper = self.page.locator("#grid-stack-upper")
+                self.assertEqual(host.locator(":scope > div").evaluate_all("boxes => boxes.map(box => box.id)"),
+                                 ["grid-stack-lower", "grid-stack-upper"])
+                self.assertEqual(upper.evaluate("el => SheetLayout.place(el).y"), 1)
+                self.assertEqual(lower.evaluate("el => SheetLayout.place(el).y"), 3)
+                for medium in ("screen", "print"):
+                    self.page.emulate_media(media=medium)
+                    self.assertLess(upper.bounding_box()["y"], lower.bounding_box()["y"])
+                    self.assertIn("stackedbox_top.png", upper.evaluate("el => getComputedStyle(el).borderImageSource"))
+                    self.assertIn("stackedbox_bottom.png", lower.evaluate("el => getComputedStyle(el).borderImageSource"))
+                self.page.emulate_media(media="screen")
+                path = self.download()
+                self.page.goto(path.as_uri())
+                self.page.wait_for_selector("#sheet-editor")
+                self.assertIn("stackedbox_top.png", upper.evaluate("el => getComputedStyle(el).borderImageSource"))
+                self.assertIn("stackedbox_bottom.png", lower.evaluate("el => getComputedStyle(el).borderImageSource"))
+
+    def test_stacked_grid_borders_update_after_moving_above(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'moving-stack-host'")
+        host = self.page.locator("#moving-stack-host")
+        self.page.get_by_label("Rows", exact=True).fill("4")
+        self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+        self.button("Stacked box").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'moving-stack-first'")
+        first = self.page.locator("#moving-stack-first")
+        self.page.get_by_label("Height", exact=True).fill("1")
+        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("Row", exact=True).fill("3")
+        self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        self.button("Stacked box").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'moving-stack-second'")
+        second = self.page.locator("#moving-stack-second")
+        self.page.get_by_label("Height", exact=True).fill("1")
+        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("Row", exact=True).fill("2")
+        self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        first.dispatch_event("click")
+        lines = host.evaluate("el => SheetLayout.lines(el, 'y')")
+        self.page.locator(".se-handle").drag_to(host, target_position={
+            "x": host.bounding_box()["width"] / 2,
+            "y": (lines[0] + lines[1]) / 2 - host.bounding_box()["y"]
+        })
+        self.assertEqual(first.evaluate("el => SheetLayout.place(el).y"), 1)
+        self.assertIn("stackedbox_top.png", first.evaluate("el => getComputedStyle(el).borderImageSource"))
+        self.assertIn("stackedbox_bottom.png", second.evaluate("el => getComputedStyle(el).borderImageSource"))
+        self.button("Undo").click()
+        self.assertIn("stackedbox_bottom.png", first.evaluate("el => getComputedStyle(el).borderImageSource"))
+        self.button("Redo").click()
+        self.assertIn("stackedbox_top.png", first.evaluate("el => getComputedStyle(el).borderImageSource"))
+        first.dispatch_event("click")
+        self.page.get_by_label("Row", exact=True).fill("3")
+        self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        self.assertIn("stackedbox_bottom.png", first.evaluate("el => getComputedStyle(el).borderImageSource"))
+        self.page.get_by_label("Row", exact=True).fill("1")
+        self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        self.assertIn("stackedbox_top.png", first.evaluate("el => getComputedStyle(el).borderImageSource"))
+
+    def test_automatic_boxes_respect_explicit_top_and_bottom_edges(self):
+        for position in ("top", "bottom"):
+            for count in (1, 2):
+                with self.subTest(position=position, automatic_boxes=count):
+                    self.open(Path("index.html"))
+                    self.edit()
+                    self.page.locator(".page_cutout").first.dispatch_event("click")
+                    self.button("Shadowbox").click()
+                    self.page.locator(".se-selected").evaluate("el => el.id = 'closed-edge-host'")
+                    host = self.page.locator("#closed-edge-host")
+                    self.page.get_by_label("Fit content height (no fixed rows)").check()
+                    self.button("Stacked box").click()
+                    self.page.locator(".se-selected").evaluate("el => el.id = 'closed-edge-box'")
+                    edge = self.page.locator("#closed-edge-box")
+                    self.page.get_by_label("Type", exact=True).select_option(f"textbox_stacked_{position}")
+                    for _ in range(count):
+                        if position == "top":
+                            self.button("Stacked box").drag_to(host, target_position={
+                                "x": edge.bounding_box()["x"] - host.bounding_box()["x"] + 5,
+                                "y": edge.bounding_box()["y"] - host.bounding_box()["y"] + 1
+                            })
+                        else:
+                            self.button("Stacked box").click()
+                    automatic_styles = ["lone"] if count == 1 else ["top", "bottom"]
+                    expected = (automatic_styles + ["top"] if position == "top" else
+                                ["bottom"] + automatic_styles)
+                    boxes = host.locator(":scope > div")
+                    sources = "boxes => boxes.map(box => getComputedStyle(box).borderImageSource)"
+                    for source, style in zip(boxes.evaluate_all(sources), expected):
+                        self.assertIn(f"stackedbox_{style}.png", source)
+                    edge.dispatch_event("click")
+                    self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_middle")
+                    automatic_edge = boxes.nth(count - 1 if position == "top" else 1)
+                    joined_style = ("top" if count == 1 else "middle") if position == "top" else (
+                        "bottom" if count == 1 else "middle")
+                    self.assertIn(f"stackedbox_{joined_style}.png",
+                                  automatic_edge.evaluate("el => getComputedStyle(el).borderImageSource"))
+                    self.button("Undo").click()
+                    for source, style in zip(boxes.evaluate_all(sources), expected):
+                        self.assertIn(f"stackedbox_{style}.png", source)
+                    path = self.download()
+                    self.page.goto(path.as_uri())
+                    self.page.wait_for_selector("#sheet-editor")
+                    for source, style in zip(boxes.evaluate_all(sources), expected):
+                        self.assertIn(f"stackedbox_{style}.png", source)
+
+    def test_standalone_boxes_break_automatic_stacks(self):
+        self.open(Path("index.html"))
+        self.edit()
+        classes = "boxes => boxes.map(box => [...box.classList].find(cls => cls.startsWith('textbox_stacked_')))"
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'separate-stacks-host'")
+        host = self.page.locator("#separate-stacks-host")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.button("Stacked box").click()
+        self.button("Standalone box").click()
+        self.assertEqual(host.locator(":scope > div").evaluate_all(classes),
+                         ["textbox_stacked_lone", "textbox_stacked_lone"])
+        self.button("Stacked box").click()
+        boxes = host.locator(":scope > div")
+        self.assertEqual(boxes.evaluate_all(classes),
+                         ["textbox_stacked_lone"] * 3)
+        boxes.nth(1).dispatch_event("click")
+        for position, expected in (
+                ("textbox_stacked_top", ["textbox_stacked_lone", "textbox_stacked_top", "textbox_stacked_bottom"]),
+                ("textbox_stacked_middle", ["textbox_stacked_top", "textbox_stacked_middle", "textbox_stacked_bottom"]),
+                ("textbox_stacked_bottom", ["textbox_stacked_top", "textbox_stacked_bottom", "textbox_stacked_lone"])):
+            with self.subTest(position=position):
+                self.page.get_by_label("Type", exact=True).select_option(position)
+                self.assertEqual(boxes.evaluate_all(classes), expected)
+        self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_lone")
+        self.assertEqual(boxes.evaluate_all(classes),
+                         ["textbox_stacked_lone"] * 3)
+        self.button("Remove").click()
+        self.assertEqual(boxes.evaluate_all(classes),
+                         ["textbox_stacked_top", "textbox_stacked_bottom"])
+        self.button("Undo").click()
+        self.assertEqual(boxes.evaluate_all(classes),
+                         ["textbox_stacked_lone"] * 3)
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(boxes.evaluate_all(classes),
+                         ["textbox_stacked_lone"] * 3)
+        self.assertEqual(boxes.nth(1).get_attribute("data-feature-position"), "textbox_stacked_lone")
+        self.assertIsNone(boxes.nth(0).get_attribute("data-feature-position"))
+        self.assertIsNone(boxes.nth(2).get_attribute("data-feature-position"))
+
     def test_selection_name_matches_palette_instead_of_content(self):
         self.open(Path("index.html"))
         self.edit()
@@ -868,7 +1045,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.page.get_by_label("Text", exact=True).count(), 0)
         self.assertEqual(self.page.get_by_label("Type", exact=True).input_value(), "textbox_stacked_bottom")
         self.page.get_by_label("Type", exact=True).select_option("")
-        self.assertTrue(self.page.locator(".se-selected").evaluate("el => el.classList.contains('textbox_stacked_top')"))
+        self.assertTrue(self.page.locator(".se-selected").evaluate("el => el.classList.contains('textbox_stacked_lone')"))
 
     def test_spell_slot_caster_progressions_and_invalid_levels(self):
         self.open(Path("index.html"))

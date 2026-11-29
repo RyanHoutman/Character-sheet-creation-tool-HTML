@@ -384,9 +384,20 @@
       });
       run = [];
     };
-    for (const block of Array.from(zone.children)) {
+    const children = Array.from(zone.children);
+    if (layout.mode(zone) === "grid") {
+      children.sort((a, b) => {
+        const first = layout.place(a), second = layout.place(b);
+        return first.y - second.y || first.x - second.x;
+      });
+    }
+    for (const block of children) {
+      const explicit = block.getAttribute("data-feature-position");
+      const standalone = explicit === "textbox_stacked_lone";
+      if (standalone || explicit === "textbox_stacked_top") apply();
       if (stacked.some(cls => block.classList.contains(cls))) run.push(block);
       else apply();
+      if (standalone || explicit === "textbox_stacked_bottom") apply();
     }
     apply();
   }
@@ -644,6 +655,7 @@
             throw new Error("That place is outside the container or overlaps another block.");
           }
           layout.setPlace(selected, parent, next);
+          reconcile(parent);
         })));
       }
       layoutPanel.appendChild(row);
@@ -671,12 +683,14 @@
           throw new Error("Use 1 to 24 columns and 1 to 48 rows.");
         }
         layout.rescale(selected, nextCols, fit ? 1 : nextRows);
+        reconcile(selected);
       }));
       colInput.addEventListener("change", apply);
       rowInput.addEventListener("change", apply);
       fitInput.addEventListener("change", () => guarded(() => change(() => {
         if (fitInput.checked) layout.toStack(selected);
         else layout.toGrid(selected);
+        reconcile(selected);
       })));
       layoutPanel.append(heading, row);
       if (!isRoot(selected)) layoutPanel.appendChild(fitLabel);
@@ -718,7 +732,10 @@
     guarded(() => {
       if (["x", "y", "w", "h"].every(key => value[key] === start[key])) return;
       if (!layout.fits(parent, value, [selected])) throw new Error("That size would leave the container or cover another block.");
-      change(() => layout.setPlace(selected, parent, value));
+      change(() => {
+        layout.setPlace(selected, parent, value);
+        reconcile(parent);
+      });
     });
     positionHandle();
   });
@@ -1451,6 +1468,7 @@
             value[key] += forward ? 1 : -1;
             if (!layout.fits(parent, value, [selected])) throw new Error("No free cell in that direction.");
             layout.setPlace(selected, parent, value);
+            reconcile(parent);
             return;
           }
           const siblings = layout.items(parent);

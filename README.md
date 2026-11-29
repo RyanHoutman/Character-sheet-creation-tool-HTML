@@ -45,6 +45,9 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   and use **Title** in **Selected** to add a heading.
 - Feature boxes have **Type** and **Title** options. Type can be **Top**, **Middle**, **Bottom**, **Standalone**, or
   **Standalone fancy** (the former Text box); **Automatic** adjusts stacked borders. Explicit types survive moving and duplicating.
+  Only adjacent Automatic, Top, Middle, and Bottom boxes form a stack; standalone and fancy standalone boxes break it.
+  Explicit Top boxes start a new stack, and explicit Bottom boxes end it. Automatic boxes never connect across those closed edges.
+  In grids, automatic borders follow cell row order, not the order in which boxes were added.
   Clear Title to remove it.
 - **Banner** adds a plain banner. Old banners with a box drawn on the left are converted to a banner with an
   attached small box when the editor opens.
