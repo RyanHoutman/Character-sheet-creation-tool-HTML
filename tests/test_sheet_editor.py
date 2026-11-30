@@ -71,6 +71,32 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator("[data-se-text]").fill(text)
         self.page.locator(".se-selection").click()
 
+    def stats_host(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'stats-test-host'")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        return self.page.locator("#stats-test-host")
+
+    def stats_grid_host(self, width=100, height=120, columns=3, rows=4):
+        self.open(Path("index.html"))
+        self.edit()
+        root = self.page.locator(".page_cutout").first
+        root.evaluate("el => { el.replaceChildren(); SheetLayout.setSize(el, 'grid', 1, 1); }")
+        root.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("""(el, size) => {
+            el.id = 'stat-grid-parent';
+            el.style.width = `${size[0]}mm`;
+            el.style.height = `${size[1]}mm`;
+        }""", [width, height])
+        for label, value in (("Columns", columns), ("Rows", rows)):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        return self.page.locator("#stat-grid-parent")
+
     def settle(self):
         # Overlay positions follow scroll events, which fire on the next frame.
         self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
@@ -839,6 +865,465 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(boxes.nth(1).get_attribute("data-feature-position"), "textbox_stacked_lone")
         self.assertIsNone(boxes.nth(0).get_attribute("data-feature-position"))
         self.assertIsNone(boxes.nth(2).get_attribute("data-feature-position"))
+
+    def test_stat_block_keeps_fixed_dimensions_in_grid_and_stack(self):
+        host = self.stats_grid_host(width=140, columns=2)
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.page.get_by_label("Stat", exact=True).select_option("wisdom")
+        self.button("Skill list").click()
+        self.button("Saving throws").click()
+        stat.dispatch_event("click")
+
+        def verify_size_and_controls(grid):
+            self.assertEqual(self.page.locator(".se-edge:visible").count(), 4 if grid else 0)
+            self.assertTrue(self.page.locator(".se-handle").is_visible())
+            self.assertEqual(self.page.get_by_label("Width", exact=True).count(), 0)
+            self.assertEqual(self.page.get_by_label("Height", exact=True).count(), 0)
+            self.assertEqual(self.page.get_by_label("Column", exact=True).count(), int(grid))
+            self.assertEqual(self.page.get_by_label("Row", exact=True).count(), int(grid))
+            self.assertEqual(self.page.get_by_label("Column span", exact=True).count(), int(grid))
+            self.assertEqual(self.page.get_by_label("Row span", exact=True).count(), int(grid))
+            for medium in ("screen", "print"):
+                self.page.emulate_media(media=medium)
+                bounds = stat.bounding_box()
+                self.assertAlmostEqual(bounds["width"], 60 * 96 / 25.4, delta=0.5)
+                self.assertAlmostEqual(bounds["height"], 24 * 96 / 25.4, delta=0.5)
+            self.page.emulate_media(media="screen")
+            bounds = stat.bounding_box()
+            rows = stat.locator("dl > dt")
+            self.assertEqual(rows.count(), 6)
+            self.assertLessEqual(rows.last.bounding_box()["y"] + rows.last.bounding_box()["height"],
+                                 bounds["y"] + bounds["height"] + 0.5)
+
+        verify_size_and_controls(True)
+        self.page.get_by_label("Column", exact=True).fill("2")
+        self.page.get_by_label("Column", exact=True).dispatch_event("change")
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 2)
+        verify_size_and_controls(True)
+        host.dispatch_event("click")
+        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        stat.dispatch_event("click")
+        verify_size_and_controls(False)
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        stat.dispatch_event("click")
+        verify_size_and_controls(False)
+
+    def test_stat_grid_divisions_recalculate_minimum_footprint(self):
+        host = self.stats_grid_host(width=180, columns=1, rows=1)
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        for columns, rows, w, h in ((2, 4, 1, 1), (4, 8, 2, 2), (2, 4, 1, 1)):
+            with self.subTest(columns=columns, rows=rows):
+                host.dispatch_event("click")
+                for label, value in (("Columns", columns), ("Rows", rows)):
+                    self.page.get_by_label(label, exact=True).fill(str(value))
+                    self.page.get_by_label(label, exact=True).dispatch_event("change")
+                self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"),
+                                 {"x": 1, "y": 1, "w": w, "h": h})
+        stat.dispatch_event("click")
+        self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
+        for label, value in (("Column span", 2), ("Row span", 3)):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        host.dispatch_event("click")
+        for label, value in (("Columns", 4), ("Rows", 8)):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 4, "h": 6})
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+
+    def test_stat_grid_drops_reserve_minimum_cells_and_default_to_center(self):
+        for width, columns, span, side in ((100, 3, 2, "left"), (100, 3, 2, "right"),
+                                           (140, 2, 1, "left"), (140, 2, 1, "right")):
+            with self.subTest(width=width, columns=columns, side=side):
+                host = self.stats_grid_host(width=width, columns=columns)
+                xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
+                ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
+                bounds = host.bounding_box()
+                x = xs[0] + 5 if side == "left" else xs[-1] - 5
+                self.button("Stat block").drag_to(host, target_position={
+                    "x": x - bounds["x"], "y": (ys[0] + ys[1]) / 2 - bounds["y"]
+                })
+                stat = host.locator(":scope > .statbox")
+                self.assertEqual(stat.count(), 1)
+                self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"),
+                                 {"x": 1 if side == "left" else columns - span + 1, "y": 1, "w": span, "h": 1})
+                self.assertEqual(self.page.get_by_label("Alignment", exact=True).input_value(), "center")
+                for medium in ("screen", "print"):
+                    self.page.emulate_media(media=medium)
+                    area = stat.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+                    drawing = stat.bounding_box()
+                    self.assertGreaterEqual(drawing["x"], area["left"] - 0.5)
+                    self.assertLessEqual(drawing["x"] + drawing["width"], area["right"] + 0.5)
+                    self.assertAlmostEqual(drawing["x"], area["left"] + (area["width"] - drawing["width"]) / 2,
+                                           delta=0.5)
+                    self.assertAlmostEqual(drawing["y"], area["top"] + (area["height"] - drawing["height"]) / 2,
+                                           delta=0.5)
+                    self.assertAlmostEqual(drawing["width"], 60 * 96 / 25.4, delta=0.5)
+                    self.assertAlmostEqual(drawing["height"], 24 * 96 / 25.4, delta=0.5)
+                self.page.emulate_media(media="screen")
+
+    def test_stat_grid_footprint_dragging_and_all_alignment_positions(self):
+        host = self.stats_grid_host()
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 2)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "center")
+        self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
+        edge = self.page.locator(".se-edge-e").bounding_box()
+        xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
+        self.page.mouse.move(edge["x"] + 4, edge["y"] + edge["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(xs[3] - 2, edge["y"] + edge["height"] / 2, steps=5)
+        self.page.mouse.up()
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 3)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        edge = self.page.locator(".se-edge-s").bounding_box()
+        ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
+        self.page.mouse.move(edge["x"] + edge["width"] / 2, edge["y"] + 4)
+        self.page.mouse.down()
+        self.page.mouse.move(edge["x"] + edge["width"] / 2, ys[3] - 2, steps=5)
+        self.page.mouse.up()
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).h"), 3)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        for alignment in ("center", "top-left", "top", "top-right", "left", "right",
+                          "bottom-left", "bottom", "bottom-right"):
+            with self.subTest(alignment=alignment):
+                self.page.get_by_label("Alignment", exact=True).select_option(alignment)
+                for medium in ("screen", "print"):
+                    self.page.emulate_media(media=medium)
+                    area = stat.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+                    drawing = stat.bounding_box()
+                    x = (area["left"] if "left" in alignment else area["right"] - drawing["width"]
+                         if "right" in alignment else area["left"] + (area["width"] - drawing["width"]) / 2)
+                    y = (area["top"] if "top" in alignment else area["bottom"] - drawing["height"]
+                         if "bottom" in alignment else area["top"] + (area["height"] - drawing["height"]) / 2)
+                    self.assertAlmostEqual(drawing["x"], x, delta=0.5)
+                    self.assertAlmostEqual(drawing["y"], y, delta=0.5)
+                    self.assertAlmostEqual(drawing["width"], 60 * 96 / 25.4, delta=0.5)
+                    self.assertAlmostEqual(drawing["height"], 24 * 96 / 25.4, delta=0.5)
+                self.page.emulate_media(media="screen")
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.edit()
+        stat.dispatch_event("click")
+        self.assertEqual(self.page.get_by_label("Column span", exact=True).input_value(), "3")
+        self.assertEqual(self.page.get_by_label("Row span", exact=True).input_value(), "3")
+        self.assertEqual(self.page.get_by_label("Alignment", exact=True).input_value(), "bottom-right")
+        self.page.get_by_label("Column span", exact=True).fill("1")
+        self.page.get_by_label("Column span", exact=True).dispatch_event("change")
+        self.assertIn("60 mm wide and 24 mm high", self.page.locator(".se-status").text_content())
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 3)
+        self.page.get_by_label("Column span", exact=True).fill("2")
+        self.page.get_by_label("Column span", exact=True).dispatch_event("change")
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.page.get_by_label("Row span", exact=True).fill("2")
+        self.page.get_by_label("Row span", exact=True).dispatch_event("change")
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).h"), 2)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.button("Undo").click()
+        self.button("Undo").click()
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 3, "h": 3})
+        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+
+    def test_stat_grid_reserves_rows_when_cells_are_short(self):
+        host = self.stats_grid_host(height=100, rows=8)
+        xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
+        ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
+        bounds = host.bounding_box()
+        self.button("Stat block").drag_to(host, target_position={
+            "x": xs[0] + 5 - bounds["x"], "y": ys[-1] - 5 - bounds["y"]
+        })
+        stat = host.locator(":scope > .statbox")
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 6, "w": 2, "h": 3})
+        area = stat.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+        drawing = stat.bounding_box()
+        self.assertGreaterEqual(drawing["y"], area["top"] - 0.5)
+        self.assertLessEqual(drawing["y"] + drawing["height"], area["bottom"] + 0.5)
+
+    def test_stat_grid_rejects_small_parents_and_partial_free_areas(self):
+        for width, height in ((50, 120), (100, 15)):
+            with self.subTest(width=width, height=height):
+                host = self.stats_grid_host(width=width, height=height)
+                self.button("Stat block").click()
+                self.assertEqual(host.locator(".statbox").count(), 0)
+                self.assertIn("60 mm wide and 24 mm high", self.page.locator(".se-status").text_content())
+                self.button("Stat block").drag_to(host, target_position={
+                    "x": host.bounding_box()["width"] / 2, "y": host.bounding_box()["height"] / 2
+                })
+                self.assertEqual(host.locator(".statbox").count(), 0)
+                self.assertIn("60 mm wide and 24 mm high", self.page.locator(".se-status").text_content())
+        host = self.stats_grid_host()
+        self.small_box("Simple box").click()
+        self.page.get_by_label("Column", exact=True).fill("2")
+        self.page.get_by_label("Column", exact=True).dispatch_event("change")
+        self.button("Stat block").click()
+        self.assertEqual(host.locator(".statbox").count(), 0)
+        self.assertIn("no free cell", self.page.locator(".se-status").text_content())
+
+    def test_existing_stat_moves_to_right_without_losing_its_footprint(self):
+        host = self.stats_grid_host()
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.page.get_by_label("Alignment", exact=True).select_option("top-left")
+        xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
+        ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
+        bounds = host.bounding_box()
+        self.page.locator(".se-handle").drag_to(host, target_position={
+            "x": xs[-1] - 5 - bounds["x"], "y": (ys[0] + ys[1]) / 2 - bounds["y"]
+        })
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 1, "w": 2, "h": 1})
+        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+        self.button("Undo").click()
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 1)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+        self.button("Redo").click()
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 2)
+        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+
+    def test_stat_grid_duplicate_preserves_alignment_and_single_cell_footprint(self):
+        host = self.stats_grid_host(width=140, columns=2)
+        self.button("Stat block").click()
+        self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
+        self.button("Duplicate").click()
+        stats = host.locator(":scope > .statbox")
+        self.assertEqual(stats.count(), 2)
+        for index in range(2):
+            self.assertEqual(stats.nth(index).evaluate("el => SheetLayout.place(el)"),
+                             {"x": index + 1, "y": 1, "w": 1, "h": 1})
+            self.assertEqual(stats.nth(index).get_attribute("data-stat-align"), "bottom-right")
+        host.dispatch_event("click")
+        self.page.get_by_label("Columns", exact=True).fill("1")
+        self.page.get_by_label("Columns", exact=True).dispatch_event("change")
+        self.assertIn("overlap", self.page.locator(".se-status").text_content())
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el).cols"), 2)
+        for index in range(2):
+            self.assertEqual(stats.nth(index).evaluate("el => SheetLayout.place(el)"),
+                             {"x": index + 1, "y": 1, "w": 1, "h": 1})
+            self.assertEqual(stats.nth(index).get_attribute("data-stat-align"), "bottom-right")
+
+    def test_long_custom_stat_list_does_not_stretch_or_hide_entries(self):
+        host = self.stats_host()
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.button("Skill list").click()
+        self.page.get_by_label("List mode", exact=True).select_option("custom")
+        entries = [f"Custom skill {index}" for index in range(1, 13)]
+        self.page.get_by_label("List entries", exact=True).fill("\n".join(entries))
+        self.page.get_by_label("List entries", exact=True).press("Tab")
+        rows = stat.locator(":scope > .skills > dt")
+        self.assertEqual(rows.all_text_contents(), entries)
+        for medium in ("screen", "print"):
+            self.page.emulate_media(media=medium)
+            self.assertAlmostEqual(stat.bounding_box()["height"], 24 * 96 / 25.4, delta=0.5)
+            self.assertGreater(rows.last.bounding_box()["y"], stat.bounding_box()["y"] + stat.bounding_box()["height"])
+            self.assertTrue(rows.last.is_visible())
+        self.page.emulate_media(media="screen")
+
+    def test_stat_flyout_adds_independent_lists_and_detects_each_stat(self):
+        host = self.stats_host()
+        tab = self.page.locator(".se-tab", has_text="Stats and skills")
+        tab.click()
+        flyout = self.page.locator('.se-flyout[aria-label="Stats and skills"]')
+        self.assertEqual(flyout.locator("button").all_text_contents(), ["Stat block", "Skill list", "Saving throws"])
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.assertEqual(stat.count(), 1)
+        self.assertEqual(stat.locator("dl").count(), 0)
+        self.assertEqual(stat.locator(":scope > .boxLabelInside").text_content(), "Strength")
+        self.button("Skill list").click()
+        self.assertEqual(stat.locator(":scope > .skills > dt").all_text_contents(), ["Athletics"])
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Skill list")
+        self.button("Saving throws").click()
+        self.assertEqual(stat.locator(":scope > .saving_throws > dt").all_text_contents(), ["Strength Saving Throw"])
+        self.assertEqual(stat.locator(":scope > dl").evaluate_all("lists => lists.map(list => list.classList[0])"),
+                         ["saving_throws", "skills"])
+        expected = {
+            "strength": ("Strength", ["Athletics"]),
+            "dexterity": ("Dexterity", ["Acrobatics", "Sleight of Hand", "Stealth"]),
+            "constitution": ("Constitution", []),
+            "wisdom": ("Wisdom", ["Animal Handling", "Insight", "Medicine", "Perception", "Survival"]),
+            "intelligence": ("Intelligence", ["Arcana", "History", "Investigation", "Nature", "Religion"]),
+            "charisma": ("Charisma", ["Deception", "Intimidation", "Performance", "Persuasion"])
+        }
+        for value, (name, skills) in expected.items():
+            with self.subTest(stat=value):
+                stat.dispatch_event("click")
+                self.page.get_by_label("Stat", exact=True).select_option(value)
+                self.assertEqual(stat.locator(":scope > .boxLabelInside").text_content(), name)
+                self.assertEqual(stat.locator(":scope > .skills > dt").all_text_contents(), skills)
+                self.assertEqual(stat.locator(":scope > .saving_throws > dt").all_text_contents(), [f"{name} Saving Throw"])
+        stat.locator(":scope > .skills > dt").first.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Skill list")
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Stat block")
+        stat.dispatch_event("click")
+        self.page.get_by_label("Stat", exact=True).select_option("custom")
+        self.page.get_by_label("Custom stat name", exact=True).fill("Luck")
+        self.page.get_by_label("Custom stat name", exact=True).press("Tab")
+        self.assertEqual(stat.locator(":scope > .skills > dt").count(), 0)
+        self.assertEqual(stat.locator(":scope > .saving_throws > dt").all_text_contents(), ["Luck Saving Throw"])
+        self.page.get_by_label("Custom stat name", exact=True).fill("")
+        self.page.get_by_label("Custom stat name", exact=True).press("Tab")
+        self.assertIn("Enter a custom stat name", self.page.locator(".se-status").text_content())
+        self.assertEqual(stat.get_attribute("data-stat-name"), "Luck")
+
+    def test_automatic_stat_lists_outside_stats_have_required_order(self):
+        host = self.stats_host()
+        self.button("Skill list").click()
+        skills = host.locator(":scope > .skills")
+        expected = ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History",
+                    "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception",
+                    "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]
+        self.assertEqual(skills.locator(":scope > dt").all_text_contents(), expected)
+        self.button("Saving throws").click()
+        saving = host.locator(":scope > .saving_throws")
+        expected_saving = [f"{name} Saving Throw" for name in
+                           ("Strength", "Dexterity", "Constitution", "Wisdom", "Intelligence", "Charisma")]
+        self.assertEqual(saving.locator(":scope > dt").all_text_contents(), expected_saving)
+        skills.locator("dt").first.dblclick()
+        self.assertEqual(self.page.locator("[data-se-text]").count(), 0)
+        self.assertIn("Custom mode", self.page.locator(".se-status").text_content())
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(skills.locator(":scope > dt").all_text_contents(), expected)
+        self.assertEqual(saving.locator(":scope > dt").all_text_contents(), expected_saving)
+
+    def test_stat_lists_move_independently_and_follow_their_new_parent(self):
+        host = self.stats_host()
+        self.button("Stat block").click()
+        first = host.locator(":scope > .statbox").first
+        first.evaluate("el => el.id = 'first-stat'")
+        self.button("Skill list").click()
+        self.button("Saving throws").click()
+        host.dispatch_event("click")
+        self.button("Stat block").click()
+        second = host.locator(":scope > .statbox").last
+        second.evaluate("el => el.id = 'second-stat'")
+        self.page.get_by_label("Stat", exact=True).select_option("dexterity")
+        skills = first.locator(":scope > .skills")
+        skills.dispatch_event("click")
+        self.page.locator(".se-handle").drag_to(second, target_position={"x": 90, "y": 25})
+        self.assertEqual(first.locator(":scope > .skills").count(), 0)
+        skills = second.locator(":scope > .skills")
+        self.assertEqual(skills.locator("dt").all_text_contents(), ["Acrobatics", "Sleight of Hand", "Stealth"])
+        first.locator(":scope > .saving_throws").dispatch_event("click")
+        self.page.locator(".se-handle").drag_to(second, target_position={"x": 90, "y": 25})
+        saving = second.locator(":scope > .saving_throws")
+        self.assertEqual(saving.locator("dt").all_text_contents(), ["Dexterity Saving Throw"])
+        self.assertEqual(second.locator(":scope > dl").evaluate_all("lists => lists.map(list => list.className.split(' ')[0])"),
+                         ["saving_throws", "skills"])
+        self.assertLessEqual(saving.bounding_box()["y"] + saving.bounding_box()["height"], skills.bounding_box()["y"] + 0.5)
+        saving.dispatch_event("click")
+        self.button("Duplicate").click()
+        self.assertEqual(second.locator(":scope > .saving_throws").count(), 2)
+        self.button("Remove").click()
+        self.assertEqual(second.locator(":scope > .saving_throws").count(), 1)
+        host.dispatch_event("click")
+        self.button("Grid container").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'outside-stat-target'")
+        outside = self.page.locator("#outside-stat-target")
+        skills.dispatch_event("click")
+        self.page.locator(".se-handle").drag_to(outside, target_position={"x": 20, "y": 20})
+        standalone = outside.locator(":scope > .skills")
+        self.assertEqual(standalone.locator("dt").count(), 18)
+        self.button("Undo").click()
+        self.assertEqual(second.locator(":scope > .skills > dt").all_text_contents(),
+                         ["Acrobatics", "Sleight of Hand", "Stealth"])
+        self.button("Redo").click()
+        self.assertEqual(outside.locator(":scope > .skills > dt").count(), 18)
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(second.locator(":scope > .saving_throws > dt").all_text_contents(), ["Dexterity Saving Throw"])
+        self.assertEqual(outside.locator(":scope > .skills > dt").count(), 18)
+
+    def test_custom_stat_lists_preserve_entries_across_stat_changes(self):
+        host = self.stats_host()
+        self.button("Stat block").click()
+        stat = host.locator(":scope > .statbox")
+        self.button("Skill list").click()
+        skills = stat.locator(":scope > .skills")
+        self.page.get_by_label("List mode", exact=True).select_option("custom")
+        self.page.get_by_label("List entries", exact=True).fill("Climbing\nNavigation")
+        self.page.get_by_label("List entries", exact=True).press("Tab")
+        self.button("Saving throws").click()
+        saving = stat.locator(":scope > .saving_throws")
+        self.page.get_by_label("List mode", exact=True).select_option("custom")
+        self.page.get_by_label("List entries", exact=True).fill("Resilience\nResolve")
+        self.page.get_by_label("List entries", exact=True).press("Tab")
+        stat.dispatch_event("click")
+        self.page.get_by_label("Stat", exact=True).select_option("wisdom")
+        self.assertEqual(skills.locator("dt").all_text_contents(), ["Climbing", "Navigation"])
+        self.assertEqual(saving.locator("dt").all_text_contents(), ["Resilience", "Resolve"])
+        skills.locator("dt").first.dblclick()
+        self.page.locator("[data-se-text]").fill("Mountaineering")
+        self.page.locator(".se-selection").click()
+        self.assertEqual(skills.locator("dt").all_text_contents(), ["Mountaineering", "Navigation"])
+        self.page.get_by_label("List mode", exact=True).select_option("automatic")
+        self.assertEqual(skills.locator("dt").all_text_contents(),
+                         ["Animal Handling", "Insight", "Medicine", "Perception", "Survival"])
+        self.button("Undo").click()
+        self.assertEqual(skills.locator("dt").all_text_contents(), ["Mountaineering", "Navigation"])
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(skills.locator("dt").all_text_contents(), ["Mountaineering", "Navigation"])
+        self.assertEqual(saving.locator("dt").all_text_contents(), ["Resilience", "Resolve"])
+
+    def test_legacy_stat_lists_split_without_losing_text_or_geometry(self):
+        self.page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+            window.legacyStatRows = [...document.querySelectorAll('.statbox')].map(box =>
+                [...box.querySelectorAll('dt')].map(row => row.textContent));
+        });""")
+        self.open(Path("index.html"))
+        stats = self.page.locator(".statbox")
+        self.assertEqual(stats.count(), 6)
+        self.assertEqual(stats.evaluate_all("boxes => boxes.map(box => [...box.querySelectorAll('dt')].map(row => row.textContent))"),
+                         self.page.evaluate("window.legacyStatRows"))
+        self.assertEqual(stats.locator(":scope > .saving_throws").count(), 6)
+        self.assertEqual(stats.locator(":scope > .skills").count(), 6)
+        for stat in stats.all():
+            self.assertAlmostEqual(stat.bounding_box()["height"], 24 * 96 / 25.4, delta=1)
+        self.edit()
+        stats.first.locator(":scope > .skills > dt").first.dispatch_event("click")
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Skill list")
+        self.assertEqual(self.page.get_by_label("List mode", exact=True).input_value(), "custom")
+        self.assertEqual(self.page.get_by_label("List entries", exact=True).input_value(), "Athlethics")
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(stats.locator(":scope > .saving_throws").count(), 6)
+        self.assertEqual(stats.first.locator(":scope > .skills > dt").all_text_contents(), ["Athlethics"])
+
+    def test_stat_components_embed_in_feature_boxes_without_a_shadowbox(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.add_fancy()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'stat-feature-host'")
+        feature = self.page.locator("#stat-feature-host")
+        self.button("Stat block").drag_to(feature, target_position={"x": 20, "y": 20})
+        stat = feature.locator(":scope > .statbox")
+        self.assertEqual(stat.count(), 1)
+        self.assertEqual(stat.locator("dl").count(), 0)
+        self.button("Skill list").click()
+        self.button("Saving throws").click()
+        self.assertEqual(stat.locator(":scope > .skills > dt").all_text_contents(), ["Athletics"])
+        self.assertEqual(stat.locator(":scope > .saving_throws > dt").all_text_contents(), ["Strength Saving Throw"])
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Stat block")
+        self.button("Stat block").click()
+        self.assertEqual(feature.locator(":scope > .statbox").count(), 2)
+        self.assertEqual(feature.locator(".statbox .statbox").count(), 0)
+        self.button("Select parent").click()
+        self.assertEqual(self.page.locator(".se-selection").text_content(), "Fancy standalone box")
 
     def test_selection_name_matches_palette_instead_of_content(self):
         self.open(Path("index.html"))

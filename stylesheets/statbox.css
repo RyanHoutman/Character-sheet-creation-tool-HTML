@@ -25,7 +25,7 @@
 	margin: 0;
 }
 
-.statbox .skills .savingThrowProf{
+:is(.skills,.saving_throws) .savingThrowProf{
 	margin-left: 1.2mm;
 	margin-bottom: 0.4mm;
 	background-image: url(../elements/Savingthrow_prof_box.png);
@@ -35,11 +35,49 @@
 	padding: 0.7mm 0mm 0.1mm 10.5mm;
 }
 
-.statbox .skills .skillProf{
+.skills .skillProf{
 	margin-bottom: 0.4mm;
 	background-image: url(../elements/Skill_prof_box.png);
 	background-size: auto 100%;
 	background-repeat: no-repeat;
 
 	padding: 0.7mm 0mm 0.1mm 11.7mm;
+}
+
+.statbox[data-stat] {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	min-height: 24mm;
+	padding: 2mm 0 0 21mm;
+}
+
+.statbox[data-stat] > :is(.skills,.saving_throws) {
+	position: static;
+	margin: 0;
+}
+
+:is(.skills,.saving_throws)[data-list-mode] {
+	margin: 0;
+}
+
+[data-layout="grid"] > .statbox {
+	justify-self: center;
+	align-self: center;
+}
+
+[data-layout="grid"] > .statbox:is([data-stat-align="left"],[data-stat-align="top-left"],[data-stat-align="bottom-left"]) {
+	justify-self: start;
+}
+
+[data-layout="grid"] > .statbox:is([data-stat-align="right"],[data-stat-align="top-right"],[data-stat-align="bottom-right"]) {
+	justify-self: end;
+}
+
+[data-layout="grid"] > .statbox:is([data-stat-align="top"],[data-stat-align="top-left"],[data-stat-align="top-right"]) {
+	align-self: start;
+}
+
+[data-layout="grid"] > .statbox:is([data-stat-align="bottom"],[data-stat-align="bottom-left"],[data-stat-align="bottom-right"]) {
+	align-self: end;
 }

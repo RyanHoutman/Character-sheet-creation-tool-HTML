@@ -10,7 +10,7 @@
 	font-size: 8px;
 }
 
-.skills dt {
+:is(.skills,.saving_throws) dt {
 	font-weight: bold;
 	font-family: helvetica;
 	font-size: 8px;

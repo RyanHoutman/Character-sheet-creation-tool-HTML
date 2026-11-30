@@ -7,13 +7,13 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding: 8px 12px; background: #f6f8fb; border-bottom: 1px solid #9aa6b3;
 }
-#sheet-editor button, #sheet-editor input, #sheet-editor select {
+#sheet-editor button, #sheet-editor input, #sheet-editor select, #sheet-editor textarea {
   font: inherit; color: inherit; border: 1px solid #9aa6b3; border-radius: 4px;
   background: white; padding: 5px 8px;
 }
 #sheet-editor button { cursor: pointer; }
 #sheet-editor button:disabled { opacity: .5; cursor: default; }
-#sheet-editor button:focus-visible, #sheet-editor input:focus-visible, #sheet-editor select:focus-visible { outline: 2px solid #1267c4; }
+#sheet-editor button:focus-visible, #sheet-editor input:focus-visible, #sheet-editor select:focus-visible, #sheet-editor textarea:focus-visible { outline: 2px solid #1267c4; }
 #sheet-editor .se-status { flex: 1; min-width: 160px; }
 #sheet-editor .se-error { color: #a11919; }
 #sheet-editor .se-sidebar {
@@ -36,7 +36,7 @@
 }
 #sheet-editor .se-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
 #sheet-editor label { display: block; margin: 6px 0; }
-#sheet-editor input:not([type=checkbox]), #sheet-editor select { width: 100%; }
+#sheet-editor input:not([type=checkbox]), #sheet-editor select, #sheet-editor textarea { width: 100%; }
 #sheet-editor .se-item { display: flex; align-items: start; gap: 5px; font-size: 12px; }
 #sheet-editor .se-item input { flex: none; margin-top: 3px; }
 #sheet-editor .se-details { color: #536273; display: block; }
@@ -65,6 +65,7 @@
   .se-destination { outline: 2px dashed #1267c4 !important; outline-offset: 3px; }
   .se-empty { min-height: 12mm !important; min-width: 12mm !important; }
   body.se-editing .page [data-layout] { outline: 1px dashed #1267c466; outline-offset: -1px; }
+  body.se-editing .page :is(.skills,.saving_throws)[data-list-mode]:empty { min-height: 1em; min-width: 1em; }
   body.se-editing .page :is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,.textbox_big,textbox-big) > .text:empty { min-height: 1em; }
   body.se-editing .page :is(.textbox_stacked_top,.textbox_stacked_middle,.textbox_stacked_bottom,.textbox_stacked_lone,.textbox_big,textbox-big) > :is(.boxLabelInside,boxlabel-inside) > :is(b,strong):is(:empty,[data-se-text]) {
     display: inline-block;

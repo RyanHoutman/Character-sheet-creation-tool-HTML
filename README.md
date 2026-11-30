@@ -67,6 +67,27 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
 - The **Content** tab in **Add** opens a separate list beside the sidebar with **Max uses**, **Attacks** (weapon lines),
   **Spell slots**, and **Prepared spells**.
+- The **Stats and skills** tab offers three separate content elements: **Stat block**, **Skill list**, and **Saving throws**.
+  A new stat block contains only its stat heading and drawing. Add the lists separately by selecting the stat block
+  and clicking their entries, or drag them onto it. All three can also go into feature boxes or containers.
+  Select a stat block and choose **Stat**: Strength, Dexterity, Constitution, Wisdom, Intelligence, Charisma, or
+  **Custom** with a **Custom stat name**.
+  Stat drawings stay fixed at 60 × 24 mm. Grid placement reserves enough columns and rows to contain the drawing;
+  initial placement defaults to **Center** and moves the reserved area inward at the edges when needed.
+  Changing the parent's divisions recalculates the minimum footprint while retaining deliberately enlarged spans.
+  Drag the blue edges, or edit **Column span** and **Row span**, to resize the reserved grid area without stretching
+  the drawing. Moving or resizing preserves its chosen alignment; **Alignment** also offers Top, Bottom, Left,
+  Right, and the four corners. Areas too small for the drawing, or overlapping other blocks, are rejected.
+  Extra custom list entries can extend beyond the fixed drawing and may overlap nearby content.
+  Lists start in **Automatic** mode. Inside a stat block, a skill list shows that stat's skills and saving throws
+  show its saving throw. Outside a stat, skills include all 18 standard skills alphabetically; saving throws list
+  Strength, Dexterity, Constitution, Wisdom, Intelligence, and Charisma, in that order.
+  Custom-named stats have no standard automatic skills, and their saving throw uses the custom name.
+  Saving-throw lists always appear above skill lists inside a stat, regardless of insertion or drag order.
+  Select either list and choose **Custom** in **List mode** to edit **List entries**, one per line, or double-click
+  an existing row. Returning to **Automatic** regenerates the list for its current location.
+  Existing stat sections are split into independently editable lists without discarding their text.
+  Recognized standard lists use Automatic; historical nonstandard lists keep their entries in Custom mode.
 - **Max uses** attaches a small labelled box to the bottom right of a simple box. Select a simple box and click
   **Max uses**, or drag it onto the box. Each simple box holds one; select the tracker to edit its label, remove it,
   or drag it to another simple box. Existing nested max-uses boxes can be edited in the same way.

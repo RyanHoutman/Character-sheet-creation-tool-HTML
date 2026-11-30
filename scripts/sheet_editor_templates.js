@@ -3,12 +3,6 @@
   const label = text => `<div class="boxLabelInside"><b>${text}</b><hr></div>`;
   const spellRow = '<div class="spell_line"><div class="text_notchedbox"></div><img src="elements/Checkbox.png"><div class="text_underscore"></div></div>';
   const weaponRow = '<div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div>';
-  const stats = [
-    ["Strength", "Athletics"], ["Dexterity", "Acrobatics", "Sleight of Hand", "Stealth"],
-    ["Constitution"], ["Intelligence", "Arcana", "History", "Investigation", "Nature", "Religion"],
-    ["Wisdom", "Animal Handling", "Insight", "Medicine", "Perception", "Survival"],
-    ["Charisma", "Deception", "Intimidation", "Performance", "Persuasion"]
-  ];
   window.SheetEditorWeaponRow = weaponRow;
   window.SheetEditorSpellRow = spellRow;
   window.SheetEditorTemplates = [
@@ -24,8 +18,9 @@
     { name: "Level box", group: "Simple box", badge: true, attachOnly: true, selector: ".levelbox", html: '<div class="levelbox"><img src="elements/smallbox_4.png"><div class="level"></div></div>' },
     { name: "Shield box", group: "Simple box", badge: true, selector: ".shieldbox", html: '<div class="shieldbox"><div class="boxLabelInside"><b></b></div></div>' },
     { name: "Max uses", group: "Content", maxUses: true, selector: ".simplebox > .simplebox", html: '<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>' },
-    { name: "Stats and skills", selector: ":is(.shadowbox,shadow-box):has(> .statbox)", html: `<div class="shadowbox" data-layout="stack" style="--cols: 1">${stats.map(([stat, ...skills]) =>
-      `<div class="statbox"><div class="boxLabelInside"><b>${stat}</b></div><dl class="skills"><dt class="savingThrowProf">${stat} Saving Throw</dt>${skills.map(skill => `<dt class="skillProf">${skill}</dt>`).join("")}</dl></div>`).join("")}</div>` },
+    { name: "Stat block", group: "Stats and skills", selector: ".statbox", html: '<div class="statbox" data-stat="strength"><div class="boxLabelInside"><b>Strength</b></div></div>' },
+    { name: "Skill list", group: "Stats and skills", selector: ".skills[data-list-mode]", html: '<dl class="skills" data-list-mode="automatic"></dl>' },
+    { name: "Saving throws", group: "Stats and skills", selector: ".saving_throws[data-list-mode]", html: '<dl class="saving_throws" data-list-mode="automatic"></dl>' },
     { name: "Banner", selector: ".skill_banner", html: '<div class="skill_banner"><div class="banner"><p>Banner</p></div></div>' },
     { name: "HP and AC", selector: ":is(.shadowbox,shadow-box):has(> .hpbox)", html: `<div class="shadowbox" style="grid-template-columns: 1fr max-content"><div class="textbox_paper hpbox">${["Maximum hitpoints", "Current hitpoints", "Temporary hitpoints"].map(text => `<div class="simplebox"><div class="boxLabelOutside">${text}</div></div>`).join("")}</div><div class="shieldbox"><div class="boxLabelInside"><b>AC</b></div></div></div>` },
     { name: "Shadowbox", group: "Containers", selector: ".shadowbox,shadow-box", html: '<div class="shadowbox" data-layout="grid" style="--cols: 1; --rows: 1"></div>' },

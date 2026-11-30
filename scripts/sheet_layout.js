@@ -7,7 +7,7 @@
   const skipped = new Set(["SCRIPT", "TEMPLATE", "STYLE", "LINK", "META", "BR"]);
   // Components keep their internal layout; they are moved and sized as a whole.
   const leaves = [
-    ".namebanner", ".statbox", ".skill_banner", ".hpbox", ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".spellslot_column",
+    ".namebanner", ".statbox", ".skills[data-list-mode]", ".saving_throws[data-list-mode]", ".skill_banner", ".hpbox", ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".spellslot_column",
     ".levelup_hp", ".weapon_line", ".weapon_line_headers", ".spell_line", "inventory-section", "inventory-line",
     "table", "dl", "rage-column", "img", "svg", "p", "hr", ".text", ".boxLabelInside", "boxlabel-inside",
     ".boxLabelOutside", ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom",
@@ -17,7 +17,7 @@
   const blocks = [
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
-    ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
+    ".statbox", ".skills[data-list-mode]", ".saving_throws[data-list-mode]", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
     ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".namebanner", "table", "grid-container", "column-container", ".column", "[data-layout]"
   ].join(",");
   const placement = ["grid-column", "grid-column-start", "grid-column-end", "grid-row", "grid-row-start", "grid-row-end", "grid-area"];
@@ -77,12 +77,18 @@
   }
 
   // First free cell in reading order, grown to the requested size where possible.
-  function freeSpot(container, w = 1, h = 1, except = []) {
+  function freeSpot(container, w = 1, h = 1, except = [], exact = false) {
     const { cols, rows } = size(container);
+    if (exact && (w > cols || h > rows)) return null;
     w = Math.min(w, cols);
     h = Math.min(h, rows);
     for (let y = 1; y <= rows; y++) {
       for (let x = 1; x <= cols; x++) {
+        if (exact) {
+          const spot = { x, y, w, h };
+          if (fits(container, spot, except)) return spot;
+          continue;
+        }
         if (!fits(container, { x, y, w: 1, h: 1 }, except)) continue;
         let spot = { x, y, w: 1, h: 1 };
         while (spot.w < w && fits(container, { ...spot, w: spot.w + 1 }, except)) spot.w++;
@@ -143,6 +149,16 @@
       result.push(next ? (track.end + next.start) / 2 : track.end);
     });
     return result;
+  }
+
+  function area(container, value) {
+    const columns = tracks(container, "x"), rows = tracks(container, "y");
+    const firstColumn = columns?.[value.x - 1], lastColumn = columns?.[value.x + value.w - 2];
+    const firstRow = rows?.[value.y - 1], lastRow = rows?.[value.y + value.h - 2];
+    if (!firstColumn || !lastColumn || !firstRow || !lastRow) return null;
+    const left = firstColumn.start, top = firstRow.start;
+    const right = lastColumn.end, bottom = lastRow.end;
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
   }
 
   function nearest(list, value) {
@@ -358,7 +374,7 @@
     return problems;
   }
 
-  // Change a container's divisions, keeping every child at the same fraction of the container.
+  // Keep fractional placement when changing divisions, but recalculate minimum stat footprints.
   function rescale(container, cols, rows) {
     const old = size(container);
     const grid = mode(container) === "grid";
@@ -368,12 +384,39 @@
       return [first + 1, last - first];
     };
     const kids = items(container);
-    const values = kids.map(kid => {
-      const value = place(kid);
+    const original = kids.map(place);
+    const values = original.map(previous => {
+      const value = { ...previous };
       [value.x, value.w] = scale(value.x, value.w, old.cols, cols);
       if (grid) [value.y, value.h] = scale(value.y, value.h, old.rows, rows);
       return value;
     });
+    if (grid && kids.some(kid => kid.matches(".statbox"))) {
+      const statBlocks = window.SheetStatBlocks;
+      const minimum = statBlocks.requiredCells(container);
+      const elements = [container, ...kids];
+      const styles = elements.map(element => element.getAttribute("style"));
+      // Measure the proposed tracks without leaving changes behind if validation fails.
+      try {
+        setSize(container, "grid", cols, rows);
+        kids.forEach((kid, index) => setPlace(kid, container, values[index]));
+        const nextMinimum = statBlocks.requiredCells(container);
+        if (!nextMinimum) throw new Error(statBlocks.fitError);
+        kids.forEach((kid, index) => {
+          if (!kid.matches(".statbox")) return;
+          const value = values[index], previous = original[index];
+          value.w = !minimum || previous.w <= minimum.w ? nextMinimum.w : Math.max(value.w, nextMinimum.w);
+          value.h = !minimum || previous.h <= minimum.h ? nextMinimum.h : Math.max(value.h, nextMinimum.h);
+          value.x = Math.min(value.x, cols - value.w + 1);
+          value.y = Math.min(value.y, rows - value.h + 1);
+        });
+      } finally {
+        elements.forEach((element, index) => {
+          if (styles[index] === null) element.removeAttribute("style");
+          else element.setAttribute("style", styles[index]);
+        });
+      }
+    }
     if (grid && values.some((a, i) => values.some((b, j) => j > i && overlaps(a, b)))) {
       throw new Error(`With ${cols} × ${rows} divisions some blocks would overlap. Pick a multiple of the current divisions or move blocks first.`);
     }
@@ -411,7 +454,7 @@
   }
 
   window.SheetLayout = {
-    isContainer, mode, size, place, items, setPlace, setSize, fits, freeSpot, lines, nearest,
+    isContainer, mode, size, place, items, setPlace, setSize, fits, freeSpot, lines, area, nearest,
     candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt
   };
 })();

@@ -6,17 +6,18 @@
   const blockSelector = [
     ".shadowbox", "shadow-box", ".textbox_big", "textbox-big", ".textbox_paper", "textbox-paper",
     ".textbox_stacked_top", ".textbox_stacked_middle", ".textbox_stacked_bottom", ".textbox_stacked_lone",
-    ".statbox", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
+    ".statbox", ".skills[data-list-mode]", ".saving_throws[data-list-mode]", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
     ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".namebanner", "[data-layout]"
   ].join(",");
   const textSelector = [
     ".text", ".name", ".level", ".boxLabelInside", ".boxLabelOutside", "boxlabel-inside", "boxlabel-outside",
     ".leveltag_text", ".text_lines", ".text_notchedbox", ".text_underscore", "text-underscore",
-    ".shaded_text", "shaded-text", ".banner p", ".skills dt", ".spellslot_column .header"
+    ".shaded_text", "shaded-text", ".banner p", ".skills dt", ".saving_throws dt", ".spellslot_column .header"
   ].join(",");
   const stacked = ["textbox_stacked_top", "textbox_stacked_middle", "textbox_stacked_bottom", "textbox_stacked_lone"];
   const inventory = window.SheetInventory;
   const spellSlots = window.SheetSpellSlots;
+  const statBlocks = window.SheetStatBlocks;
   const pages = () => Array.from(document.querySelectorAll(".page"));
   const roots = () => pages().map(page => page.querySelector(".page_cutout")).filter(Boolean);
   let editing = false;
@@ -165,6 +166,7 @@
       else parent.style.setProperty("--cols", "1");
     }
   }
+  statBlocks.upgrade(document);
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
@@ -179,9 +181,13 @@
   const attached = element => !!element?.matches(badgeSelector) &&
     (element.matches(".levelbox") || element.hasAttribute("data-corner")) &&
     (isFeature(element.parentElement) || isBanner(element.parentElement));
-  // Components without a frame of their own that can sit directly inside a feature box.
-  const componentSelector = ".spell_slots,.attack_list,.spell_list";
-  const embedded = element => !!element?.matches(componentSelector) && isFeature(element.parentElement);
+  // Components can sit inside a feature box; skill and saving-throw lists can also sit inside a stat.
+  const componentSelectors = [".spell_slots", ".attack_list", ".spell_list", ".statbox",
+    ".skills[data-list-mode]", ".saving_throws[data-list-mode]"];
+  const componentSelector = componentSelectors.join(",");
+  const canEmbed = (block, host) => !!block?.matches(componentSelector) &&
+    (isFeature(host) || (!!host?.matches(".statbox") && block.matches(statBlocks.listSelector)));
+  const embedded = element => canEmbed(element, element?.parentElement);
   const isMaxUses = element => !!element?.matches(".simplebox > .simplebox");
   const isMaxUsesHost = element => !!element?.matches(".simplebox") && !isMaxUses(element);
   const maxUsesError = "Max uses can only be attached to a simple box.";
@@ -194,15 +200,15 @@
     return (isBanner(host) ? ["left", "right"] : ["right", "left"]).find(side => !used.includes(side)) || "right";
   }
 
-  function embedSlots(block, feature) {
-    if (layout.isContainer(feature)) {
-      move(block, feature);
+  function embedComponent(block, host) {
+    if (layout.isContainer(host)) {
+      move(block, host);
       return;
     }
     const oldParent = block.parentElement;
-    layout.setPlace(block, feature, { x: 1, y: 1, w: 1, h: 1 });
-    feature.appendChild(block);
-    if (oldParent && oldParent !== feature) reconcile(oldParent);
+    layout.setPlace(block, host, { x: 1, y: 1, w: 1, h: 1 });
+    host.appendChild(block);
+    if (oldParent && oldParent !== host) reconcile(oldParent);
     select(block);
   }
 
@@ -264,6 +270,7 @@
     const before = snapshot();
     try {
       action();
+      statBlocks.refresh(document);
     } catch (error) {
       restore(before, selected);
       throw error;
@@ -294,6 +301,7 @@
       template.innerHTML = state[index];
       page.replaceWith(template.content.firstElementChild);
     });
+    statBlocks.refresh(document);
     if (where) select(find(where));
     refresh();
     notify(dirty() ? "Unsaved changes" : "No unsaved changes");
@@ -347,18 +355,21 @@
     handle.hidden = !movable && !nested;
     edges.forEach(edge => {
       const stack = layout.mode(container(selected) || document.body) === "stack";
-      edge.hidden = !movable || (stack && edge.dataset.edge !== "e");
+      edge.hidden = !movable || (selected.matches(".statbox") && stack) || (stack && edge.dataset.edge !== "e");
     });
     if (!movable && !nested) return;
     const rect = selected.getBoundingClientRect();
     handle.style.left = `${Math.max(0, rect.left)}px`;
     handle.style.top = `${Math.max(58, rect.top - 27)}px`;
+    const parent = container(selected);
+    const edgeRect = selected.matches(".statbox") && parent && layout.mode(parent) === "grid"
+      ? layout.area(parent, layout.place(selected)) || rect : rect;
     for (const edge of edges) {
       const vertical = ["e", "w"].includes(edge.dataset.edge);
-      edge.style.left = `${edge.dataset.edge === "e" ? rect.right - 4 : rect.left - (vertical ? 4 : 0)}px`;
-      edge.style.top = `${edge.dataset.edge === "s" ? rect.bottom - 4 : rect.top - (vertical ? 0 : 4)}px`;
-      edge.style.width = vertical ? "8px" : `${rect.width}px`;
-      edge.style.height = vertical ? `${rect.height}px` : "8px";
+      edge.style.left = `${edge.dataset.edge === "e" ? edgeRect.right - 4 : edgeRect.left - (vertical ? 4 : 0)}px`;
+      edge.style.top = `${edge.dataset.edge === "s" ? edgeRect.bottom - 4 : edgeRect.top - (vertical ? 0 : 4)}px`;
+      edge.style.width = vertical ? "8px" : `${edgeRect.width}px`;
+      edge.style.height = vertical ? `${edgeRect.height}px` : "8px";
     }
   }
 
@@ -405,6 +416,12 @@
   // Size of a block in the target container's cells, keeping its current rendered size where possible.
   function cellsFor(block, zone) {
     const { cols, rows } = layout.size(zone);
+    if (block.matches(".statbox") && layout.mode(zone) === "grid") {
+      const minimum = statBlocks.requiredCells(zone);
+      if (!minimum) throw new Error(statBlocks.fitError);
+      const previous = block.parentElement === zone ? layout.place(block) : minimum;
+      return { w: Math.max(minimum.w, previous.w), h: Math.max(minimum.h, previous.h) };
+    }
     if (!block.isConnected) return { w: 1, h: layout.mode(zone) === "grid" ? rows : 1 };
     const xs = layout.lines(zone, "x");
     const ys = layout.lines(zone, "y");
@@ -423,6 +440,11 @@
     return spot;
   }
 
+  function fitsPlace(block, zone, value, except = []) {
+    return layout.fits(zone, value, except) &&
+      (!block.matches(".statbox") || layout.mode(zone) !== "grid" || statBlocks.fits(zone, value));
+  }
+
   // Put a block into a container: in a grid at a free cell, in a stack before another child.
   function move(block, zone, target = {}) {
     if (!zone || !layout.isContainer(zone) || block.contains(zone)) throw new Error("Choose a container that is not inside this block.");
@@ -431,10 +453,14 @@
     block.removeAttribute("data-corner");
     if (layout.mode(zone) === "grid") {
       const want = target.size || cellsFor(block, zone);
-      const spot = target.cell ? spotAt(zone, target.cell, want, except) : layout.freeSpot(zone, want.w, want.h, except);
+      const stat = block.matches(".statbox");
+      const spot = target.cell ? (stat ? { ...target.cell, ...want } : spotAt(zone, target.cell, want, except)) :
+        layout.freeSpot(zone, want.w, want.h, except, stat);
       if (!spot) throw new Error("There is no free cell there. Resize or remove blocks, or give the container more divisions.");
+      if (!fitsPlace(block, zone, spot, except)) throw new Error(stat ? statBlocks.fitError : "That place overlaps another block.");
       zone.appendChild(block);
       layout.setPlace(block, zone, spot);
+      if (stat && !block.hasAttribute("data-stat-align")) block.setAttribute("data-stat-align", "center");
     } else {
       if (target.before === block) return;
       zone.insertBefore(block, target.before || null);
@@ -477,6 +503,92 @@
     if (!editing || !selected) return;
     const feature = isFeature(selected);
     const shadowbox = selected.matches(".shadowbox,shadow-box");
+    if (selected.matches(".statbox")) {
+      const box = selected;
+      const label = document.createElement("label");
+      label.append("Stat");
+      const stat = document.createElement("select");
+      stat.setAttribute("aria-label", "Stat");
+      for (const [value, text] of [...statBlocks.stats, ["custom", "Custom"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        stat.appendChild(option);
+      }
+      stat.value = box.getAttribute("data-stat");
+      label.appendChild(stat);
+      layoutPanel.appendChild(label);
+      stat.addEventListener("change", () => guarded(() => change(() => {
+        const oldName = statBlocks.name(box);
+        box.setAttribute("data-stat", stat.value);
+        if (stat.value === "custom") box.setAttribute("data-stat-name", oldName);
+        else box.removeAttribute("data-stat-name");
+        setLabelText(boxLabel(box) || createBoxLabel(box), statBlocks.name(box));
+      })));
+      if (stat.value === "custom") {
+        const custom = input("Custom stat name", statBlocks.name(box), layoutPanel);
+        custom.addEventListener("change", () => guarded(() => change(() => {
+          box.setAttribute("data-stat-name", custom.value.trim());
+          setLabelText(boxLabel(box) || createBoxLabel(box), statBlocks.name(box));
+        })));
+      }
+      if (layout.mode(container(box) || document.body) === "grid") {
+        const alignmentLabel = document.createElement("label");
+        alignmentLabel.append("Alignment");
+        const alignment = document.createElement("select");
+        alignment.setAttribute("aria-label", "Alignment");
+        for (const [value, text] of statBlocks.alignments) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = text;
+          alignment.appendChild(option);
+        }
+        alignment.value = box.getAttribute("data-stat-align") || "center";
+        alignmentLabel.appendChild(alignment);
+        layoutPanel.appendChild(alignmentLabel);
+        alignment.addEventListener("change", () => guarded(() => change(() => {
+          if (!statBlocks.alignments.some(([value]) => value === alignment.value)) throw new Error("Choose a valid alignment.");
+          if (!statBlocks.fits(container(box), layout.place(box))) throw new Error(statBlocks.fitError);
+          box.setAttribute("data-stat-align", alignment.value);
+        })));
+      }
+    }
+    if (selected.matches(statBlocks.listSelector)) {
+      const list = selected;
+      const label = document.createElement("label");
+      label.append("List mode");
+      const mode = document.createElement("select");
+      mode.setAttribute("aria-label", "List mode");
+      for (const [value, text] of [["automatic", "Automatic"], ["custom", "Custom"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        mode.appendChild(option);
+      }
+      mode.value = list.getAttribute("data-list-mode");
+      label.appendChild(mode);
+      layoutPanel.appendChild(label);
+      mode.addEventListener("change", () => guarded(() => change(() => {
+        list.setAttribute("data-list-mode", mode.value);
+      })));
+      if (mode.value === "custom") {
+        const entriesLabel = document.createElement("label");
+        entriesLabel.append("List entries (one per line)");
+        const entries = document.createElement("textarea");
+        entries.setAttribute("aria-label", "List entries");
+        entries.rows = 6;
+        entries.value = statBlocks.rows(list).map(row => row.textContent).join("\n");
+        entriesLabel.appendChild(entries);
+        layoutPanel.appendChild(entriesLabel);
+        entries.addEventListener("change", () => guarded(() => change(() => {
+          statBlocks.setCustom(list, entries.value);
+        })));
+      } else {
+        const note = document.createElement("p");
+        note.textContent = "Automatic lists follow their enclosing stat, or show all entries outside a stat. Use Custom to edit entries.";
+        layoutPanel.appendChild(note);
+      }
+    }
     if (feature) {
       const box = selected;
       const label = document.createElement("label");
@@ -645,7 +757,10 @@
       row.className = "se-fields";
       const inputs = {};
       const names = grid ? [["x", "Column", cols], ["w", "Width", cols], ["y", "Row", rows], ["h", "Height", rows]] : [["w", "Width", cols]];
-      for (const [key, text, max] of names) {
+      const stat = selected.matches(".statbox");
+      const placement = stat ? (grid ? names.map(([key, text, max]) =>
+        [key, key === "w" ? "Column span" : key === "h" ? "Row span" : text, max]) : []) : names;
+      for (const [key, text, max] of placement) {
         const [label, input] = field(text, value[key], max);
         inputs[key] = input;
         row.appendChild(label);
@@ -654,11 +769,12 @@
           if (!Object.values(next).every(Number.isInteger) || !layout.fits(parent, next, [selected])) {
             throw new Error("That place is outside the container or overlaps another block.");
           }
+          if (!fitsPlace(selected, parent, next, [selected])) throw new Error(statBlocks.fitError);
           layout.setPlace(selected, parent, next);
           reconcile(parent);
         })));
       }
-      layoutPanel.appendChild(row);
+      if (placement.length) layoutPanel.appendChild(row);
     }
     if (layout.isContainer(selected)) {
       const { cols, rows } = layout.size(selected);
@@ -732,6 +848,7 @@
     guarded(() => {
       if (["x", "y", "w", "h"].every(key => value[key] === start[key])) return;
       if (!layout.fits(parent, value, [selected])) throw new Error("That size would leave the container or cover another block.");
+      if (!fitsPlace(selected, parent, value, [selected])) throw new Error(statBlocks.fitError);
       change(() => {
         layout.setPlace(selected, parent, value);
         reconcile(parent);
@@ -745,13 +862,16 @@
     const xs = layout.lines(parent, "x");
     const ys = layout.lines(parent, "y");
     const rect = selected.getBoundingClientRect();
-    const valid = layout.fits(parent, value, [selected]);
+    const valid = fitsPlace(selected, parent, value, [selected]);
     const left = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1))];
     const right = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1 + value.w))];
     const grid = layout.mode(parent) === "grid";
     const top = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1))] : rect.top;
     const bottom = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1 + value.h))] : rect.bottom;
-    Object.assign(preview.style, {
+    const area = grid && selected.matches(".statbox") && valid ? layout.area(parent, value) : null;
+    Object.assign(preview.style, area ? {
+      left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px`
+    } : {
       left: `${Math.min(left, right)}px`, top: `${Math.min(top, bottom)}px`,
       width: `${Math.abs(right - left)}px`, height: `${Math.abs(bottom - top)}px`
     });
@@ -806,6 +926,7 @@
     template.innerHTML = window.SheetEditorTemplates[index].html;
     const block = template.content.firstElementChild;
     if (block.matches(".spell_slots")) spellSlots.render(block);
+    if (block.matches(statBlocks.listSelector)) statBlocks.render(block);
     for (const section of block.querySelectorAll("inventory-section")) inventory.renderSection(section);
     return block;
   }
@@ -839,8 +960,10 @@
         attach(block, host, freeSide(host));
         return;
       }
-      if (block.matches(componentSelector) && (isFeature(selected) || embedded(selected))) {
-        embedSlots(block, embedded(selected) ? selected.parentElement : selected);
+      let host = selected;
+      while (embedded(host) && !canEmbed(block, host)) host = host.parentElement;
+      if (canEmbed(block, host)) {
+        embedComponent(block, host);
         return;
       }
       const { zone, before } = insertionTarget();
@@ -918,8 +1041,11 @@
       return isMaxUsesHost(host) && host.closest(".page") && !block?.contains(host) ? { maxUses: host } : null;
     }
     const badge = block ? block.matches(badgeSelector) : !!template.badge;
-    const slots = block ? block.matches(componentSelector) : [ ".spell_slots", ".attack_list", ".spell_list" ].includes(template.selector);
+    const slots = block ? block.matches(componentSelector) : componentSelectors.includes(template.selector);
+    const statList = block ? block.matches(statBlocks.listSelector) :
+      [".skills[data-list-mode]", ".saving_throws[data-list-mode]"].includes(template.selector);
     const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
+      (statList && event.target.closest?.(".statbox")) ||
       (slots && event.target.closest?.(featureSelector));
     if (host && host.closest(".page") && !block?.contains(host)) {
       if (slots) return { feature: host, content: true };
@@ -931,6 +1057,19 @@
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
     if (layout.mode(zone) === "grid") {
+      const stat = block ? block.matches(".statbox") : template.selector === ".statbox";
+      if (stat) {
+        const cell = layout.cellAt(zone, event.clientX, event.clientY);
+        const minimum = statBlocks.requiredCells(zone);
+        if (!minimum) return { zone, cell, spot: null, error: statBlocks.fitError };
+        const want = block ? cellsFor(block, zone) : minimum;
+        const { cols, rows } = layout.size(zone);
+        cell.x = Math.max(1, Math.min(cell.x, cols - want.w + 1));
+        cell.y = Math.max(1, Math.min(cell.y, rows - want.h + 1));
+        const spot = { ...cell, ...want };
+        const fits = layout.fits(zone, spot, block ? [block] : []) && statBlocks.fits(zone, spot);
+        return { zone, cell, size: want, spot: fits ? spot : null };
+      }
       const want = block ? cellsFor(block, zone) : { w: 1, h: layout.size(zone).rows };
       const cell = layout.cellAt(zone, event.clientX, event.clientY);
       const spot = spotAt(zone, cell, want, block ? [block] : []);
@@ -994,7 +1133,7 @@
         width: `${xs[spot.x - 1 + spot.w] - xs[spot.x - 1]}px`, height: `${ys[spot.y - 1 + spot.h] - ys[spot.y - 1]}px`
       });
       preview.classList.toggle("se-invalid", !target.spot);
-      preview.textContent = target.spot ? `${spot.w} × ${spot.h}` : "Occupied";
+      preview.textContent = target.spot ? `${spot.w} × ${spot.h}` : target.error ? "Does not fit" : "Occupied";
       preview.hidden = false;
       return;
     }
@@ -1027,12 +1166,13 @@
       return;
     }
     guarded(() => {
+      if (target.error) throw new Error(target.error);
       if (target.maxUses) {
         change(() => attachMaxUses(block || newBlock(palette), target.maxUses));
         return;
       }
       if (target.feature) {
-        change(() => target.content ? embedSlots(block || newBlock(palette), target.feature) :
+        change(() => target.content ? embedComponent(block || newBlock(palette), target.feature) :
           attach(block || newBlock(palette), target.feature, target.corner));
         return;
       }
@@ -1082,6 +1222,17 @@
     if (text.closest("inventory-section,inventory-line")) {
       select(text.closest("inventory-section,inventory-line"));
       notify("Edit generated inventory through the inventory panel.");
+      return;
+    }
+    if (text.matches(".boxLabelInside,boxlabel-inside") && text.parentElement.matches(".statbox")) {
+      select(text.parentElement);
+      notify("Edit stat names through Stat and Custom stat name in Selected.");
+      return;
+    }
+    const statList = text.closest(statBlocks.listSelector);
+    if (statList?.getAttribute("data-list-mode") === "automatic") {
+      select(statList);
+      notify("Switch the list to Custom mode to edit its entries.");
       return;
     }
     if (text.closest(".spell_slots") && !text.matches(".mystic_arcanum .text_underscore")) {
@@ -1136,7 +1287,7 @@
     selection.addRange(range);
   });
   document.addEventListener("keydown", event => {
-    if (!editing || event.target.closest("input,select,[contenteditable]")) return;
+    if (!editing || event.target.closest("input,select,textarea,[contenteditable]")) return;
     if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) {
       event.preventDefault();
       ui.querySelector(`[data-action="${event.key.toLowerCase() === "y" || event.shiftKey ? "redo" : "undo"}"]`).click();
@@ -1456,10 +1607,13 @@
           const value = layout.place(selected);
           const copy = duplicate(selected);
           if (layout.mode(parent) === "grid") {
-            const spot = layout.freeSpot(parent, value.w, value.h);
+            const stat = selected.matches(".statbox");
+            const want = stat ? cellsFor(selected, parent) : value;
+            const spot = layout.freeSpot(parent, want.w, want.h, [], stat);
             if (!spot) throw new Error("There is no free cell for a copy. Make room or add divisions first.");
             parent.appendChild(copy);
             layout.setPlace(copy, parent, spot);
+            if (stat && !copy.hasAttribute("data-stat-align")) copy.setAttribute("data-stat-align", "center");
           } else {
             parent.insertBefore(copy, selected.nextElementSibling);
             layout.setPlace(copy, parent, value);
@@ -1476,7 +1630,7 @@
             const value = layout.place(selected);
             const key = action === "up" || action === "down" ? "y" : "x";
             value[key] += forward ? 1 : -1;
-            if (!layout.fits(parent, value, [selected])) throw new Error("No free cell in that direction.");
+            if (!fitsPlace(selected, parent, value, [selected])) throw new Error("No free cell in that direction.");
             layout.setPlace(selected, parent, value);
             reconcile(parent);
             return;

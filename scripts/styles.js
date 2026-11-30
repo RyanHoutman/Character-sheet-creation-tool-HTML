@@ -47,7 +47,7 @@ Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).filter(link
 
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    for (const file of ["inventory_sections.js", "inventory_catalog.js", "spell_slots.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
+    for (const file of ["inventory_sections.js", "inventory_catalog.js", "spell_slots.js", "stat_blocks.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
       if (file === "inventory_sections.js" && window.SheetInventory) continue;
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
