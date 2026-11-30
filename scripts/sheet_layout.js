@@ -560,9 +560,31 @@
     return { x: pick(lines(container, "x"), clientX), y: pick(lines(container, "y"), clientY) };
   }
 
+  const trackLimit = { x: 24, y: 48 };
+
+  // Insert `count` empty columns (x) or rows (y) before track `at`; later children move along,
+  // children crossing that line stretch over the new tracks.
+  function insertTracks(container, axis, at, count = 1, except = []) {
+    const { cols, rows } = size(container);
+    const total = (axis === "x" ? cols : rows) + count;
+    if (total > trackLimit[axis]) {
+      throw new Error(`A container can have at most ${trackLimit[axis]} ${axis === "x" ? "columns" : "rows"}.`);
+    }
+    const kids = items(container).filter(kid => !except.includes(kid));
+    const values = kids.map(place);
+    setSize(container, "grid", axis === "x" ? total : cols, axis === "y" ? total : rows);
+    const [start, span] = axis === "x" ? ["x", "w"] : ["y", "h"];
+    kids.forEach((kid, index) => {
+      const value = { ...values[index] };
+      if (value[start] >= at) value[start] += count;
+      else if (value[start] + value[span] > at) value[span] += count;
+      setPlace(kid, container, value);
+    });
+  }
+
   window.SheetLayout = {
     isContainer, mode, sizing, setSizing, size, place, items, setPlace, setSize, fits, expand, freeSpot, lines, area, nearest,
-    candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt,
+    candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt, insertTracks, trackLimit,
     fixedSize, naturalSize, alignments, sized, extent, setExtent, syncGaps
   };
 })();

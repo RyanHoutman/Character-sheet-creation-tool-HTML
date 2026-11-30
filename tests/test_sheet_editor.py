@@ -809,6 +809,57 @@ class SheetEditorTests(unittest.TestCase):
         self.assertTrue(host.evaluate("""el => SheetLayout.items(el).every(c => {
             const p = SheetLayout.place(c); return p.y + p.h - 1 <= 2; })"""))
 
+    def test_dropping_on_lines_or_occupied_cells_inserts_rows_and_columns(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'insert-host'")
+        host = self.page.locator("#insert-host")
+        self.page.get_by_label("Rows", exact=True).fill("2")
+        self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+        for row, name in ((1, "insert-upper"), (2, "insert-lower")):
+            self.button("Stacked box").click()
+            self.page.locator(".se-selected").evaluate("(el, id) => el.id = id", name)
+            self.page.get_by_label("R. Span", exact=True).fill("1")
+            self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
+            self.page.get_by_label("Row", exact=True).fill(str(row))
+            self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        place = "el => SheetLayout.place(el)"
+        upper, lower = self.page.locator("#insert-upper"), self.page.locator("#insert-lower")
+
+        def drop_at(x, y):
+            box = host.bounding_box()
+            self.button("Stacked box").drag_to(host, target_position={"x": x - box["x"], "y": y - box["y"]})
+            return self.page.locator(".se-selected")
+
+        # On the line between the two rows: a new row 2 in between.
+        xs, ys = host.evaluate("el => SheetLayout.lines(el, 'x')"), host.evaluate("el => SheetLayout.lines(el, 'y')")
+        added = drop_at((xs[0] + xs[1]) / 2, ys[1])
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el)"), {"cols": 1, "rows": 3})
+        self.assertEqual(added.evaluate(place)["y"], 2)
+        self.assertEqual(upper.evaluate(place)["y"], 1)
+        self.assertEqual(lower.evaluate(place)["y"], 3)
+
+        # Onto the upper part of an occupied cell: a new row above it.
+        xs, ys = host.evaluate("el => SheetLayout.lines(el, 'x')"), host.evaluate("el => SheetLayout.lines(el, 'y')")
+        added = drop_at((xs[0] + xs[1]) / 2, ys[0] + (ys[1] - ys[0]) * 0.3)
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el).rows"), 4)
+        self.assertEqual(added.evaluate(place)["y"], 1)
+        self.assertEqual(upper.evaluate(place)["y"], 2)
+
+        # On the right edge: a new column to the right, the other blocks keep their cells.
+        xs, ys = host.evaluate("el => SheetLayout.lines(el, 'x')"), host.evaluate("el => SheetLayout.lines(el, 'y')")
+        added = drop_at(xs[-1] - 2, (ys[2] + ys[3]) / 2)
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el)"), {"cols": 2, "rows": 4})
+        self.assertEqual(added.evaluate(place), {"x": 2, "y": 3, "w": 1, "h": 1})
+        self.assertEqual(upper.evaluate(place), {"x": 1, "y": 2, "w": 1, "h": 1})
+
+        self.button("Undo").click()
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el)"), {"cols": 1, "rows": 4})
+        self.assertEqual(host.locator(":scope > .textbox_stacked_top, :scope > .textbox_stacked_middle, "
+                                      ":scope > .textbox_stacked_bottom, :scope > .textbox_stacked_lone").count(), 4)
+
     def test_stacked_grid_borders_update_after_moving_above(self):
         self.open(Path("index.html"))
         self.edit()

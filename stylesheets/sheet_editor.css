@@ -58,6 +58,7 @@
 }
 #sheet-editor .se-preview.se-invalid { background: #a1191922; border-color: #a11919; color: #a11919; }
 #sheet-editor .se-preview.se-span-preview:not(.se-invalid) { background: #21873922; border-color: #218739; color: #165c27; }
+#sheet-editor .se-preview.se-insert-preview { font-size: 10px; white-space: nowrap; overflow: visible; }
 #sheet-editor .se-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 #sheet-editor .se-fields-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #sheet-editor .se-fields-3 > label { display: flex; flex-direction: column; justify-content: space-between; }

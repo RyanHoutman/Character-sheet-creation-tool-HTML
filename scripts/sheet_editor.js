@@ -459,6 +459,34 @@
     return spot;
   }
 
+  // Inside a container (not a page), dropping on a division line, outside the cells or on an occupied
+  // cell inserts enough new rows/columns at the nearest line for the block to fit there.
+  function insertionAt(zone, event, cell, want, free) {
+    if (isRoot(zone)) return null;
+    const xs = layout.lines(zone, "x"), ys = layout.lines(zone, "y");
+    const height = ys[cell.y] - ys[cell.y - 1], width = xs[cell.x] - xs[cell.x - 1];
+    const sides = [
+      ["y", cell.y, event.clientY - ys[cell.y - 1], height],
+      ["y", cell.y + 1, ys[cell.y] - event.clientY, height],
+      ["x", cell.x, event.clientX - xs[cell.x - 1], width],
+      ["x", cell.x + 1, xs[cell.x] - event.clientX, width]
+    ];
+    const relative = side => side[2] / Math.max(1, side[3]);
+    const [axis, at, distance, length] = sides.reduce((best, side) => relative(side) < relative(best) ? side : best);
+    const { cols, rows } = layout.size(zone);
+    const outer = at === 1 || at === (axis === "x" ? cols : rows) + 1;
+    // Free cells only insert on inner division lines; the outer border inserts once the pointer is outside the cells.
+    if (free && (outer ? distance >= 0 : distance > Math.min(8, length / 4))) return null;
+    const count = axis === "x" ? want.w : want.h;
+    const spot = axis === "x" ?
+      { x: at, y: Math.max(1, Math.min(cell.y, rows - want.h + 1)), ...want } :
+      { x: Math.max(1, Math.min(cell.x, cols - want.w + 1)), y: at, ...want };
+    const limit = layout.trackLimit[axis];
+    const error = (axis === "x" ? cols : rows) + count > limit ?
+      `A container can have at most ${limit} ${axis === "x" ? "columns" : "rows"}.` : null;
+    return { insert: { axis, at, count }, spot, error };
+  }
+
   function fitsPlace(block, zone, value, except = []) {
     return layout.fits(zone, value, except) &&
       (!block.matches(".statbox") || layout.mode(zone) !== "grid" || statBlocks.fits(zone, value));
@@ -1160,10 +1188,14 @@
     event.dataTransfer.effectAllowed = "move";
   });
 
+  // Selection edges sit above the page; drops on them go to the sheet element underneath.
   function dropTarget(event, block) {
+    const target = event.target.closest?.(".se-edge") ?
+      document.elementsFromPoint(event.clientX, event.clientY).find(element => !ui.contains(element)) : event.target;
+    if (!target) return null;
     const template = block ? null : window.SheetEditorTemplates[drag.palette];
     if (block ? isMaxUses(block) : template.maxUses) {
-      let host = event.target.closest?.(".simplebox");
+      let host = target.closest?.(".simplebox");
       if (isMaxUses(host)) host = host.parentElement;
       return isMaxUsesHost(host) && host.closest(".page") && !block?.contains(host) ? { maxUses: host } : null;
     }
@@ -1171,35 +1203,41 @@
     const slots = block ? block.matches(componentSelector) : componentSelectors.includes(template.selector);
     const statList = block ? block.matches(statBlocks.listSelector) :
       [".skills[data-list-mode]", ".saving_throws[data-list-mode]"].includes(template.selector);
-    const host = (badge && event.target.closest?.(`${featureSelector},.skill_banner`)) ||
-      (statList && event.target.closest?.(".statbox")) ||
-      (slots && event.target.closest?.(featureSelector));
+    const host = (badge && target.closest?.(`${featureSelector},.skill_banner`)) ||
+      (statList && target.closest?.(".statbox")) ||
+      (slots && target.closest?.(featureSelector));
     if (host && host.closest(".page") && !block?.contains(host)) {
       if (slots) return { feature: host, content: true };
       const rect = host.getBoundingClientRect();
       return { feature: host, corner: event.clientX < rect.left + rect.width / 2 ? "left" : "right" };
     }
     if (block ? block.matches(attachOnlySelector) : template.attachOnly) return null;
-    let zone = event.target.closest?.(".page [data-layout]");
+    let zone = target.closest?.(".page [data-layout]");
     while (zone && block?.contains(zone)) zone = zone.parentElement.closest(".page [data-layout]");
     if (!zone) return null;
     if (layout.mode(zone) === "grid") {
       const stat = block ? block.matches(".statbox") : template.selector === ".statbox";
+      const except = block ? [block] : [];
       if (stat) {
         const cell = layout.cellAt(zone, event.clientX, event.clientY);
         const minimum = statBlocks.requiredCells(zone);
         if (!minimum) return { zone, cell, spot: null, error: statBlocks.fitError };
         const want = block ? cellsFor(block, zone) : minimum;
         const { cols, rows } = layout.size(zone);
-        cell.x = Math.max(1, Math.min(cell.x, cols - want.w + 1));
-        cell.y = Math.max(1, Math.min(cell.y, rows - want.h + 1));
-        const spot = { ...cell, ...want };
-        const fits = layout.fits(zone, spot, block ? [block] : []) && statBlocks.fits(zone, spot);
-        return { zone, cell, size: want, spot: fits ? spot : null };
+        const clamped = {
+          x: Math.max(1, Math.min(cell.x, cols - want.w + 1)), y: Math.max(1, Math.min(cell.y, rows - want.h + 1))
+        };
+        const spot = { ...clamped, ...want };
+        const fits = layout.fits(zone, spot, except) && statBlocks.fits(zone, spot);
+        const insert = insertionAt(zone, event, cell, want, fits);
+        if (insert) return { zone, cell, size: want, ...insert };
+        return { zone, cell: clamped, size: want, spot: fits ? spot : null };
       }
       const want = block ? cellsFor(block, zone) : { w: 1, h: 1 };
       const cell = layout.cellAt(zone, event.clientX, event.clientY);
-      const spot = spotAt(zone, cell, want, block ? [block] : []);
+      const spot = spotAt(zone, cell, want, except);
+      const insert = insertionAt(zone, event, cell, want, !!spot);
+      if (insert) return { zone, cell, size: want, ...insert };
       return { zone, cell, size: want, spot };
     }
     const before = layout.items(zone).filter(child => child !== block).find(child => {
@@ -1251,6 +1289,24 @@
       return;
     }
     target.zone.classList.add("se-destination");
+    preview.classList.remove("se-insert-preview");
+    if (target.insert) {
+      const xs = layout.lines(target.zone, "x");
+      const ys = layout.lines(target.zone, "y");
+      const { axis, at, count } = target.insert;
+      const line = (axis === "x" ? xs : ys)[at - 1];
+      const thickness = 18;
+      Object.assign(preview.style, axis === "x" ? {
+        left: `${line - thickness / 2}px`, top: `${ys[0]}px`, width: `${thickness}px`, height: `${ys[ys.length - 1] - ys[0]}px`
+      } : {
+        left: `${xs[0]}px`, top: `${line - thickness / 2}px`, width: `${xs[xs.length - 1] - xs[0]}px`, height: `${thickness}px`
+      });
+      preview.classList.add("se-insert-preview");
+      preview.classList.toggle("se-invalid", !!target.error);
+      preview.textContent = target.error ? "Too many" : `+${count} ${axis === "x" ? "col" : "row"}`;
+      preview.hidden = false;
+      return;
+    }
     if (layout.mode(target.zone) === "grid") {
       const xs = layout.lines(target.zone, "x");
       const ys = layout.lines(target.zone, "y");
@@ -1303,6 +1359,15 @@
           attach(block || newBlock(palette), target.feature, target.corner));
         return;
       }
+      if (target.insert) {
+        const { axis, at, count } = target.insert;
+        change(() => {
+          const item = block || newBlock(palette);
+          layout.insertTracks(target.zone, axis, at, count, block ? [block] : []);
+          move(item, target.zone, { cell: { x: target.spot.x, y: target.spot.y }, size: target.size });
+        });
+        return;
+      }
       if (layout.mode(target.zone) === "grid" && !target.spot) throw new Error("That cell is already used. Drop on an empty cell.");
       change(() => move(block || newBlock(palette), target.zone, {
         cell: target.spot && { x: target.spot.x, y: target.spot.y },
@@ -1314,6 +1379,7 @@
   function clearDrop() {
     document.querySelectorAll(".se-destination").forEach(zone => zone.classList.remove("se-destination"));
     marker.hidden = true;
+    preview.classList.remove("se-insert-preview");
     if (!resize) preview.hidden = true;
     drop = null;
   }

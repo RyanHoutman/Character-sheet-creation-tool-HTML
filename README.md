@@ -33,6 +33,9 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - Drag the selected block's blue **Drag block** handle to move it into another container or cell (also across pages).
   A preview shows the target cell, or a blue insertion line in a legacy fit-content column. Use **Up**/**Down**/**Left**/**Right**
   to move it within its current container.
+- In a shadowbox or grid container (not a page), dropping on an inner division line, onto an occupied cell, or just
+  outside the cells inserts new rows or columns at the nearest line (as many as the block spans) and puts the block
+  there; a labelled bar previews it. Later blocks move down/right and blocks crossing the line stretch over it.
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
   The palette includes an empty **Grid container** (starting with 1 column and 1 row), **Shadowbox**, feature/text boxes, stats/skills, HP/AC,
   attacks, spell slots, prepared spells, and inventory. **Layout mode** offers **Fixed grid**, **Free rows**, and **Free columns**.
