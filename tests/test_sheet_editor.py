@@ -860,6 +860,49 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(host.locator(":scope > .textbox_stacked_top, :scope > .textbox_stacked_middle, "
                                       ":scope > .textbox_stacked_bottom, :scope > .textbox_stacked_lone").count(), 4)
 
+    def test_full_container_adds_rows_and_grows_in_its_parent_only_to_avoid_overflow(self):
+        overflow = ("el => Math.max(...[...el.children].map(c => c.getBoundingClientRect().bottom))"
+                    " - el.getBoundingClientRect().bottom")
+        # (root rows, host row, host span, blockers): roomy cells never grow; cramped ones grow down, else up.
+        for rows, start, span, blockers in ((4, 1, 1, ()), (40, 1, 1, ()), (40, 40, 1, ()), (40, 20, 1, (19, 21))):
+            with self.subTest(rows=rows, start=start, blockers=blockers):
+                self.open(Path("index.html"))
+                self.edit()
+                root = self.page.locator(".page_cutout").first
+                root.evaluate(f"el => {{ el.replaceChildren(); SheetLayout.setSize(el, 'grid', 1, {rows}); }}")
+                for row in blockers:
+                    root.dispatch_event("click")
+                    self.button("Shadowbox").click()
+                    self.page.get_by_label("Row", exact=True).fill(str(row))
+                    self.page.get_by_label("Row", exact=True).dispatch_event("change")
+                root.dispatch_event("click")
+                self.button("Shadowbox").click()
+                self.page.locator(".se-selected").evaluate("el => el.id = 'growing-host'")
+                host = self.page.locator("#growing-host")
+                for label, value in (("Row", start), ("R. Span", span)):
+                    self.page.get_by_label(label, exact=True).fill(str(value))
+                    self.page.get_by_label(label, exact=True).dispatch_event("change")
+                before = host.evaluate("el => SheetLayout.place(el)")
+                self.button("Stacked box").click()
+                middle = host.evaluate("el => SheetLayout.place(el)")
+                self.button("Stacked box").click()
+                self.assertEqual(host.evaluate("el => SheetLayout.size(el).rows"), 2)
+                self.assertEqual(host.locator(":scope > div").evaluate_all(
+                    "boxes => boxes.map(box => SheetLayout.place(box).y)"), [1, 2])
+                after = host.evaluate("el => SheetLayout.place(el)")
+                if rows == 4 or blockers:
+                    self.assertEqual(after, before)
+                else:
+                    self.assertGreater(after["h"], 1)
+                    self.assertLessEqual(host.evaluate(overflow), 1)
+                    if start == 1:
+                        self.assertEqual(after["y"], 1)
+                    else:
+                        self.assertEqual(after["y"] + after["h"] - 1, 40)
+                self.button("Undo").click()
+                self.assertEqual(host.evaluate("el => SheetLayout.size(el).rows"), 1)
+                self.assertEqual(host.evaluate("el => SheetLayout.place(el)"), middle)
+
     def test_stacked_grid_borders_update_after_moving_above(self):
         self.open(Path("index.html"))
         self.edit()

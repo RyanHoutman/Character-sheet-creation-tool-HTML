@@ -492,6 +492,44 @@
       (!block.matches(".statbox") || layout.mode(zone) !== "grid" || statBlocks.fits(zone, value));
   }
 
+  // Pixels by which children's content, or free rows, reach below the space the container gives them.
+  function overflowDown(zone) {
+    const ys = layout.lines(zone, "y");
+    let amount = ys[ys.length - 1] - layout.contentBox(zone).bottom;
+    for (const child of layout.items(zone)) {
+      const area = layout.area(zone, layout.place(child));
+      if (!area) continue;
+      const rect = child.getBoundingClientRect();
+      amount = Math.max(amount, Math.max(rect.bottom, rect.top + child.clientTop + child.scrollHeight) - area.bottom);
+    }
+    return amount;
+  }
+
+  // Only to avoid overflow, the container takes more of its parent's rows one at a time:
+  // downwards into free cells, otherwise upwards. It stops once a step no longer helps.
+  function growInParent(zone) {
+    const parent = container(zone);
+    if (!parent || layout.mode(parent) !== "grid") return;
+    let grown = false;
+    for (let amount = overflowDown(zone); amount > 1;) {
+      const value = layout.place(zone);
+      const next = layout.expand(parent, value, value.w, value.h + 1, [zone]);
+      if (!next) break;
+      const size = layout.sized(zone) ? layout.extent(zone) : null;
+      layout.setPlace(zone, parent, next);
+      if (size) layout.setExtent(zone, { width: size.width, height: size.height + 1 });
+      const after = overflowDown(zone);
+      if (after > amount - 0.5) {
+        layout.setPlace(zone, parent, value);
+        if (size) layout.setExtent(zone, size);
+        break;
+      }
+      amount = after;
+      grown = true;
+    }
+    if (grown) reconcile(parent);
+  }
+
   // Put a block into a container: in a grid at a free cell, in a stack before another child.
   function move(block, zone, target = {}) {
     if (!zone || !layout.isContainer(zone) || block.contains(zone)) throw new Error("Choose a container that is not inside this block.");
@@ -501,9 +539,16 @@
     if (layout.mode(zone) === "grid") {
       const want = target.size || cellsFor(block, zone);
       const stat = block.matches(".statbox");
-      const spot = target.cell ? (stat ? { ...target.cell, ...want } : spotAt(zone, target.cell, want, except)) :
+      let spot = target.cell ? (stat ? { ...target.cell, ...want } : spotAt(zone, target.cell, want, except)) :
         layout.freeSpot(zone, want.w, want.h, except, stat);
-      if (!spot) throw new Error("There is no free cell there. Resize or remove blocks, or give the container more divisions.");
+      const noRoom = "There is no free cell there. Resize or remove blocks, or give the container more divisions.";
+      // A full container gets new rows at the bottom instead of refusing the block.
+      if (!spot && !target.cell && !isRoot(zone)) {
+        layout.insertTracks(zone, "y", layout.size(zone).rows + 1, want.h, except);
+        spot = layout.freeSpot(zone, want.w, want.h, except, stat);
+        if (!spot || !fitsPlace(block, zone, spot, except)) throw new Error(noRoom);
+      }
+      if (!spot) throw new Error(noRoom);
       if (!fitsPlace(block, zone, spot, except)) throw new Error(stat ? statBlocks.fitError : "That place overlaps another block.");
       zone.appendChild(block);
       layout.setPlace(block, zone, spot);
@@ -519,6 +564,7 @@
     }
     if (oldParent && oldParent !== zone) reconcile(oldParent);
     reconcile(zone);
+    if (layout.mode(zone) === "grid") growInParent(zone);
     select(block);
   }
 
