@@ -31,12 +31,13 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 - Click a box to select it. **Select parent** selects the enclosing container; the page itself is the outermost container.
   **Selected** shows the matching **Add** entry's name rather than the box's text. Types without a matching entry are marked **not in Add list**.
 - Drag the selected block's blue **Drag block** handle to move it into another container or cell (also across pages).
-  A preview shows the target cell, or a blue insertion line in a fit-content column. Use **Up**/**Down**/**Left**/**Right**
+  A preview shows the target cell, or a blue insertion line in a legacy fit-content column. Use **Up**/**Down**/**Left**/**Right**
   to move it within its current container.
 - Drag a starter block from **Add a block**, or select a container (or a block inside it) and click a palette button.
   The palette includes an empty **Grid container** (starting with 1 column and 1 row), **Shadowbox**, feature/text boxes, stats/skills, HP/AC,
-  attacks, spell slots, prepared spells, and inventory. Select a grid container and enable **Fit content height** to make it a column.
+  attacks, spell slots, prepared spells, and inventory. **Layout mode** offers **Fixed grid**, **Free rows**, and **Free columns**.
 - The **Containers** tab in **Add** opens a list beside the sidebar with **Grid container** and **Shadowbox**.
+  Nested grid containers fill their assigned grid area, including inside shadowboxes, whether empty or containing blocks.
 - Use **Duplicate** to reuse an existing block and **Remove** to delete the selection.
   Stacked feature borders adjust after reordering.
 - Select a shadowbox and use **Title** in the **Selected** panel to add or edit its heading. Clear the field to remove it.
@@ -61,9 +62,9 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Simple boxes and shields keep their normal size in a container, match the banner height when attached to a banner,
   and shrink to level-box size in a feature corner. Their attached labels use the ornate box's centred, bold text format;
   detaching restores their normal label formatting.
-  In a grid container a simple box keeps its normal size in a single cell. Spanning more cells it fills them: on a
-  square span (2x2, 3x3, ...) it is the largest square that fits, centred; on any other span it stretches to fill the
-  whole area.
+  In a grid container a simple box keeps its normal size in a single cell. Sized to more cells (**Width**/**Height**)
+  it fills them: when Width equals Height (2x2, 3x3, ...) it is the largest square that fits, centred; otherwise it
+  stretches to fill the whole area.
   Historical sheets keep their existing attached level tags; new feature boxes do not include one.
 - The **Content** tab in **Add** opens a separate list beside the sidebar with **Max uses**, **Attacks** (weapon lines),
   **Spell slots**, and **Prepared spells**.
@@ -75,7 +76,7 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
   Stat drawings stay fixed at 60 × 24 mm. Grid placement reserves enough columns and rows to contain the drawing;
   initial placement defaults to **Center** and moves the reserved area inward at the edges when needed.
   Changing the parent's divisions recalculates the minimum footprint while retaining deliberately enlarged spans.
-  Drag the blue edges, or edit **Column span** and **Row span**, to resize the reserved grid area without stretching
+  Drag the green edges, or edit **C. Span** and **R. Span**, to resize the reserved grid area without stretching
   the drawing. Moving or resizing preserves its chosen alignment; **Alignment** also offers Top, Bottom, Left,
   Right, and the four corners. Areas too small for the drawing, or overlapping other blocks, are rejected.
   Extra custom list entries can extend beyond the fixed drawing and may overlap nearby content.
@@ -115,17 +116,54 @@ Historical HTML fragments without that loader and a `.page` wrapper are not upgr
 
 ### Layout: containers, columns and fractions
 
-Every page is one container (.page_cutout). Containers hold blocks and other containers, to any depth, and come in two kinds:
+Every page is one container (.page_cutout). Containers hold blocks and other containers, to any depth.
+Choose their **Layout mode**:
 
-- **Grid** (data-layout="grid"): divided into --cols × --rows equal cells. Each child sits at column --x, row --y
-  and spans --w columns and --h rows, so it always takes an integer fraction of its parent (e.g. 1 of 3 columns, 2 of 3, all 12 rows).
-- **Column that fits its content** (data-layout="stack"): divided into --cols columns; children flow top to bottom
-  in document order, each spanning --w of those columns, and the height follows the content.
+- **Fixed grid** (data-layout="grid"): divided into --cols × --rows equal cells. Each child's top-left cell is column --x,
+  row --y (**Column**/**Row**), and it reserves --w columns and --h rows (**C. Span**/**R. Span**), so it always
+  takes an integer fraction of its parent (e.g. 1 of 3 columns, 2 of 3, all 12 rows).
+  Inside that span, --width × --height (**Width**/**Height**, whole cells) is the element's visible
+  size, placed by data-align (**Alignment**: Center, the four edge centres, or the four corners). Without --width the
+  element fills its span, as in older sheets. Newly placed elements take 1 × 1 cell, centred. Increasing the span
+  leaves the visible size unchanged; shrinking the span clamps the size if necessary. Increasing Width or Height
+  beyond the span automatically enlarges it. Sidebar growth tries right/down first, then left/up if an edge or
+  another block prevents it, without shifting along the other axis. Growth is rejected if no free area fits.
+  Stat blocks keep their
+  fixed 60 × 24 mm drawing and only get a span and alignment. Shield, level and small boxes, banners, name banners and
+  images, like simple boxes, keep their normal drawing at 1 × 1 (also when unsized) and cover exactly their cells at
+  larger sizes; their images stretch to that area. The parent's gaps are copied onto sized
+  children (--cell-gap-x/--cell-gap-y), so a size of several cells includes the gaps between them.
+- **Free rows** (data-layout="grid", data-track-sizing="rows"): each row fits its tallest child; columns stay equal.
+  Child height is automatic, so **Height** and its blue resize handles are disabled. The stored manual height is
+  retained for switching back to Fixed grid. Drawings retain their natural height.
+- **Free columns** (data-layout="grid", data-track-sizing="columns"): each column fits its widest child; rows stay equal.
+  Child width is automatic, so **Width** and its blue resize handles are disabled. The stored manual width is retained.
+  Drawings retain their natural width.
 
-Select any block or container to see the **Layout** panel: its place in the parent (column/width/row/height) and,
-for containers, the number of columns and rows and the **Fit content height** switch. Changing the divisions rescales the
-children proportionally. Drag the blue edges of the selection to resize it; edges snap to the parent's division lines,
-and a red preview means the new size would leave the container or overlap another block.
+Free tracks always get the space their content needs, even when that is more than the container has: the extra
+tracks overflow out of the container below (free rows) or to the right (free columns). Free columns can wrap text
+down to its narrowest width before overflowing, and spare width is shared among columns up to their widest content.
+A shadowbox title (a direct **boxLabelInside**/**boxlabel-inside** child, also in older sheets) is not a cell: it takes
+only the height its text needs, spans the full width and wraps rather than widening columns. Row 1 of the grid
+starts directly below it, and **Fixed grid** rows divide only the space below the title.
+Spanning children contribute their content needs across the tracks they cover. Unused space stays unused.
+Overflowing content remains visible, rather than being clipped or scrolled. In the editor, affected
+containers have an orange outline and the **Selected** panel shows an overflow warning.
+Changing mode preserves positions, spans, alignment, and saved manual sizes; it does not reflow children.
+**Rows** and **Columns** remain editable in all three modes; add divisions when more placement cells are needed.
+
+Older **fit-content columns** (data-layout="stack") keep their existing flowing layout until you choose a mode.
+Their dropdown initially has no selection and the panel explains this legacy state. Choosing a mode converts
+the current reading order into explicit row/column coordinates and preserves column spans (undoable).
+
+Select any block or container to see the **Layout** panel: its place in the parent and, in grids, its size and
+alignment; for containers, the number of columns and rows and the **Layout mode** dropdown. Adding rows appends empty
+rows at the bottom and leaves children unchanged; other division changes rescale the
+children proportionally. Grid selection edges are split into green span handles at the top-left and bottom-right
+corners, and blue size handles at the top-right and bottom-left corners. Size handles can enlarge the span as
+needed; span handles preserve the size, clamping it only when the span becomes too small. Stat blocks and legacy fit-content
+columns have only green span handles. On a free axis, its green span handles take the full edge. Resizing snaps to whole cells, and a red preview means the change would leave
+the container or overlap another block.
 All existing sheets have been converted to this model. A sheet that is still in the old layout shows a **Convert layout**
 button, which measures the rendered page and rounds every box to the nearest fraction (undoable).
 Converted pages normally use 12 rows. Sheets with a 23 mm header and very full columns use 25 rows instead

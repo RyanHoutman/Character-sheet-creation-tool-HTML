@@ -20,13 +20,27 @@
     ".statbox", ".skills[data-list-mode]", ".saving_throws[data-list-mode]", ".skill_banner", ".weapon_line", ".spell_line", "inventory-section", "inventory-line",
     ".simplebox", ".levelbox", ".smallbox", ".shieldbox", ".spell_slots", ".attack_list", ".spell_list", ".namebanner", "table", "grid-container", "column-container", ".column", "[data-layout]"
   ].join(",");
+  // Stat blocks have a fixed drawing size: in a grid they only get an alignment inside their span, never a cell size.
+  const fixedSize = ".statbox";
+  // Drawings that keep their normal size when unsized or 1x1; larger sizes cover exactly that many cells.
+  const naturalSize = ".levelbox, .smallbox, .shieldbox, .skill_banner, .namebanner, img";
+  const alignments = [
+    ["center", "Center"], ["top-left", "Top left"], ["top", "Top"], ["top-right", "Top right"],
+    ["left", "Left"], ["right", "Right"], ["bottom-left", "Bottom left"], ["bottom", "Bottom"],
+    ["bottom-right", "Bottom right"]
+  ];
   const placement = ["grid-column", "grid-column-start", "grid-column-end", "grid-row", "grid-row-start", "grid-row-end", "grid-area"];
   const templates = ["grid-template-columns", "grid-template-rows", "grid-template", "grid-auto-flow", "grid-auto-columns", "grid-auto-rows"];
 
   const isContainer = element => !!element && element.nodeType === 1 && element.hasAttribute("data-layout");
   const mode = container => container.getAttribute("data-layout");
+  const sizing = container => mode(container) === "stack" ? null : container.getAttribute("data-track-sizing") || "fixed";
+  // A shadowbox title sits above the cells: it is not a grid child and never takes up a row or column.
+  const titleSelector = "[data-shadowbox-title], .boxLabelInside, boxlabel-inside";
+  const isShadowboxTitle = (child, container) => !!container && container.matches(".shadowbox,shadow-box") &&
+    child.parentElement === container && child.matches(titleSelector);
   const hasShadowboxTitle = element => isContainer(element) && element.matches(".shadowbox,shadow-box") &&
-    !!element.querySelector(":scope > [data-shadowbox-title]");
+    Array.from(element.children).some(child => child.matches(titleSelector));
   const number = (element, name, fallback) => {
     const value = parseInt(element.style.getPropertyValue(name), 10);
     return Number.isFinite(value) && value > 0 ? value : fallback;
@@ -40,13 +54,57 @@
   function items(container) {
     return Array.from(container.children).filter(child => {
       if (skipped.has(child.tagName) || child.hasAttribute("data-sheet-runtime")) return false;
-      if (child.hasAttribute("data-shadowbox-title") && container.matches(".shadowbox,shadow-box")) return false;
+      if (isShadowboxTitle(child, container)) return false;
       const style = getComputedStyle(child);
       return style.display !== "none" && style.position !== "absolute" && style.position !== "fixed";
     });
   }
 
+  // Size in cells inside the span. Without --width/--height an element fills its whole span,
+  // except drawings with a natural size, which then show as a single cell.
+  const sized = element => element.style.getPropertyValue("--width") !== "";
+  const extent = element => {
+    const value = place(element);
+    const fallback = element.matches(naturalSize) ? { w: 1, h: 1 } : value;
+    return {
+      width: Math.min(value.w, number(element, "--width", fallback.w)),
+      height: Math.min(value.h, number(element, "--height", fallback.h))
+    };
+  };
+
+  // Converting cells to lengths needs the parent's gaps, which CSS cannot read from a child, so they are copied in.
+  function syncGap(element) {
+    const parent = element.parentElement;
+    if (sized(element) && parent && isContainer(parent) && mode(parent) === "grid") {
+      const style = getComputedStyle(parent);
+      for (const [name, gap] of [["--cell-gap-x", style.columnGap], ["--cell-gap-y", style.rowGap]]) {
+        element.style.setProperty(name, `${+(parseFloat(gap) || 0).toFixed(4)}px`);
+      }
+    } else {
+      element.style.removeProperty("--cell-gap-x");
+      element.style.removeProperty("--cell-gap-y");
+    }
+    if (!element.getAttribute("style")?.trim()) element.removeAttribute("style");
+  }
+
+  function syncGaps(root = document) {
+    root.querySelectorAll('[style*="--width"], [style*="--cell-gap"]').forEach(syncGap);
+  }
+
+  function setExtent(element, value) {
+    if (!value) {
+      element.style.removeProperty("--width");
+      element.style.removeProperty("--height");
+    } else {
+      const span = place(element);
+      element.style.setProperty("--width", String(Math.max(1, Math.min(span.w, value.width))));
+      element.style.setProperty("--height", String(Math.max(1, Math.min(span.h, value.height))));
+    }
+    syncGap(element);
+  }
+
   function setPlace(element, container, value) {
+    const size = sized(element) ? extent(element) : null;
     for (const property of placement) element.style.removeProperty(property);
     for (const name of ["--x", "--y", "--w", "--h"]) element.style.removeProperty(name);
     if (mode(container) === "grid") {
@@ -54,6 +112,8 @@
     } else if (value.w > 1) {
       element.style.setProperty("--w", String(value.w));
     }
+    if (size && mode(container) === "grid") setExtent(element, size);
+    else syncGap(element);
     if (!element.getAttribute("style")?.trim()) element.removeAttribute("style");
   }
 
@@ -74,6 +134,19 @@
     if (mode(container) !== "grid") return true;
     if (value.h < 1 || value.y < 1 || value.y + value.h - 1 > rows) return false;
     return !items(container).some(other => !except.includes(other) && overlaps(value, place(other)));
+  }
+
+  // Keep the old area reserved, growing right/down first and then back towards left/up.
+  function expand(container, value, w, h, except = []) {
+    const { cols, rows } = size(container);
+    if (w < value.w || h < value.h || w > cols || h > rows) return null;
+    for (let y = Math.min(value.y, rows - h + 1); y >= Math.max(1, value.y + value.h - h); y--) {
+      for (let x = Math.min(value.x, cols - w + 1); x >= Math.max(1, value.x + value.w - w); x--) {
+        const next = { x, y, w, h };
+        if (fits(container, next, except)) return next;
+      }
+    }
+    return null;
   }
 
   // First free cell in reading order, grown to the requested size where possible.
@@ -374,10 +447,36 @@
     return problems;
   }
 
+  // Old flowing columns become positioned grids without changing their reading order or column spans.
+  function upgradeStack(container) {
+    const { cols } = size(container);
+    const kids = items(container);
+    let x = 1, y = 1;
+    const values = kids.map(kid => {
+      const w = Math.min(cols, place(kid).w);
+      if (x + w - 1 > cols) { x = 1; y++; }
+      const value = { x, y, w, h: 1 };
+      x += w;
+      return value;
+    });
+    setSize(container, "grid", cols, y);
+    container.setAttribute("data-track-sizing", "rows");
+    kids.forEach((kid, index) => setPlace(kid, container, values[index]));
+  }
+
+  function setSizing(container, value) {
+    if (!["fixed", "rows", "columns"].includes(value)) throw new Error("Choose a valid layout mode.");
+    if (mode(container) === "stack") upgradeStack(container);
+    if (value === "fixed") container.removeAttribute("data-track-sizing");
+    else container.setAttribute("data-track-sizing", value);
+  }
+
   // Keep fractional placement when changing divisions, but recalculate minimum stat footprints.
+  // Added rows are appended empty at the bottom, leaving existing row placement untouched.
   function rescale(container, cols, rows) {
     const old = size(container);
     const grid = mode(container) === "grid";
+    const appendRows = grid && rows > old.rows;
     const scale = (start, span, from, to) => {
       const first = Math.min(to - 1, Math.round((start - 1) * to / from));
       const last = Math.max(first + 1, Math.min(to, Math.round((start - 1 + span) * to / from)));
@@ -385,10 +484,11 @@
     };
     const kids = items(container);
     const original = kids.map(place);
+    const extents = kids.map(kid => sized(kid) ? extent(kid) : null);
     const values = original.map(previous => {
       const value = { ...previous };
       [value.x, value.w] = scale(value.x, value.w, old.cols, cols);
-      if (grid) [value.y, value.h] = scale(value.y, value.h, old.rows, rows);
+      if (grid && !appendRows) [value.y, value.h] = scale(value.y, value.h, old.rows, rows);
       return value;
     });
     if (grid && kids.some(kid => kid.matches(".statbox"))) {
@@ -421,7 +521,14 @@
       throw new Error(`With ${cols} × ${rows} divisions some blocks would overlap. Pick a multiple of the current divisions or move blocks first.`);
     }
     setSize(container, mode(container), cols, grid ? rows : 1);
-    kids.forEach((kid, index) => setPlace(kid, container, values[index]));
+    kids.forEach((kid, index) => {
+      setPlace(kid, container, values[index]);
+      const size = extents[index];
+      if (size && grid) setExtent(kid, {
+        width: Math.round(size.width * cols / old.cols),
+        height: appendRows ? size.height : Math.round(size.height * rows / old.rows)
+      });
+    });
   }
 
   // Fixed rows: measure where the children are now and give them matching cells.
@@ -454,7 +561,8 @@
   }
 
   window.SheetLayout = {
-    isContainer, mode, size, place, items, setPlace, setSize, fits, freeSpot, lines, area, nearest,
-    candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt
+    isContainer, mode, sizing, setSizing, size, place, items, setPlace, setSize, fits, expand, freeSpot, lines, area, nearest,
+    candidate, convertPage, convertElement, overlaps, contentBox, rescale, toGrid, toStack, cellAt,
+    fixedSize, naturalSize, alignments, sized, extent, setExtent, syncGaps
   };
 })();

@@ -71,13 +71,23 @@ class SheetEditorTests(unittest.TestCase):
         self.page.locator("[data-se-text]").fill(text)
         self.page.locator(".se-selection").click()
 
+    def free_rows(self, rows=12):
+        self.page.get_by_label("Rows", exact=True).fill(str(rows))
+        self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+        self.page.get_by_label("Layout mode", exact=True).select_option("rows")
+        # Component tests need a natural-height host; sizing tests use explicitly bounded containers.
+        self.page.locator(".se-selected").evaluate("""el => {
+            SheetLayout.setExtent(el, null);
+            el.style.height = 'max-content';
+        }""")
+
     def stats_host(self):
         self.open(Path("index.html"))
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'stats-test-host'")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         return self.page.locator("#stats-test-host")
 
     def stats_grid_host(self, width=100, height=120, columns=3, rows=4):
@@ -89,6 +99,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("""(el, size) => {
             el.id = 'stat-grid-parent';
+            SheetLayout.setExtent(el, null);
             el.style.width = `${size[0]}mm`;
             el.style.height = `${size[1]}mm`;
         }""", [width, height])
@@ -356,7 +367,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Stacked box").drag_to(root, target_position=target)
         self.write_feature_text("Grid drop feature")
         added = self.page.locator(".page_cutout > *").filter(has_text="Grid drop feature")
-        self.assertEqual(added.evaluate(place), [3, 8, 1, 5])
+        self.assertEqual(added.evaluate(place), [3, 8, 1, 1])
         # Dragging the bottom edge snaps to the parent's row lines.
         added.evaluate("el => el.scrollIntoView({block: 'center'})")
         self.settle()
@@ -384,8 +395,8 @@ class SheetEditorTests(unittest.TestCase):
         column.dispatch_event("change")
         self.assertEqual(added.evaluate(place), [3, 8, 1, 4])
         self.assertIn("overlaps", self.page.locator(".se-status").inner_text())
-        self.page.get_by_label("Height", exact=True).fill("2")
-        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("R. Span", exact=True).fill("2")
+        self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
         self.assertEqual(added.evaluate(place), [3, 8, 1, 2])
         # The page itself is a selectable container whose divisions can change.
         self.button("Select parent").click()
@@ -541,12 +552,52 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Grid container").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'container-flyout-test-zone'")
         zone = self.page.locator("#container-flyout-test-zone")
+        # Drop near the bottom so overflowing content from a neighbour above cannot intercept the drop.
+        target = {"x": 20, "y": zone.bounding_box()["height"] - 20}
         for name in ("Shadowbox", "Grid container"):
-            self.button(name).drag_to(zone, target_position={"x": 20, "y": 20})
+            self.button(name).drag_to(zone, target_position=target)
             self.assertEqual(self.page.locator(".se-selection").text_content(), name)
             self.assertEqual(zone.locator(":scope > [data-layout='grid']").count(), 1)
             self.button("Undo").click()
             self.assertEqual(zone.locator(":scope > [data-layout='grid']").count(), 0)
+
+    def test_nested_grid_fills_shadowbox_cells_before_and_after_adding_content(self):
+        host = self.stats_grid_host(width=140, columns=3, rows=4)
+        self.page.get_by_label("Title", exact=True).fill("Nested grid")
+        self.page.get_by_label("Title", exact=True).press("Tab")
+        self.button("Grid container").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'nested-grid'")
+        grid = self.page.locator("#nested-grid")
+        for label, value in (("Width", 2), ("Height", 3)):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+
+        def verify_area():
+            area = grid.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+            bounds = grid.bounding_box()
+            self.assertAlmostEqual(bounds["x"], area["left"], delta=0.5)
+            self.assertAlmostEqual(bounds["y"], area["top"], delta=0.5)
+            self.assertAlmostEqual(bounds["width"], area["width"], delta=0.5)
+            self.assertAlmostEqual(bounds["height"], area["height"], delta=0.5)
+
+        verify_area()
+        self.button("Stacked box").click()
+        self.assertEqual(grid.locator(":scope > .textbox_stacked_lone").count(), 1)
+        verify_area()
+        self.button("Undo").click()
+        verify_area()
+        self.button("Redo").click()
+        verify_area()
+        self.button("Preview sheet").click()
+        for medium in ("screen", "print"):
+            self.page.emulate_media(media=medium)
+            verify_area()
+        self.page.emulate_media(media="screen")
+        self.edit()
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        verify_area()
 
     def test_feature_flyout_variants_start_empty_and_can_be_edited(self):
         self.open(Path("index.html"))
@@ -565,7 +616,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'feature-variant-host'")
         host = self.page.locator("#feature-variant-host")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         for method in ("click", "drag"):
             for name, expected_type in variants:
                 with self.subTest(method=method, variant=name):
@@ -665,14 +716,14 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'quick-pick-host'")
         host = self.page.locator("#quick-pick-host")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Stacked box").click()
         self.button("Stacked box").click()
         self.assertEqual(host.locator(":scope > div").evaluate_all("boxes => boxes.map(box => box.classList[0])"),
                          ["textbox_stacked_top", "textbox_stacked_bottom"])
         self.button("Standalone box").click()
         self.button("Duplicate").click()
-        self.button("Up").click()
+        self.button("Down").click()
         self.button("Fancy standalone box").click()
         path = self.download()
         self.page.goto(path.as_uri())
@@ -703,8 +754,8 @@ class SheetEditorTests(unittest.TestCase):
                 self.button("Stacked box").click()
                 self.page.locator(".se-selected").evaluate("el => el.id = 'grid-stack-lower'")
                 lower = self.page.locator("#grid-stack-lower")
-                self.page.get_by_label("Height", exact=True).fill("1")
-                self.page.get_by_label("Height", exact=True).dispatch_event("change")
+                self.page.get_by_label("R. Span", exact=True).fill("1")
+                self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
                 self.page.get_by_label("Row", exact=True).fill("3")
                 self.page.get_by_label("Row", exact=True).dispatch_event("change")
                 if method == "click":
@@ -733,6 +784,31 @@ class SheetEditorTests(unittest.TestCase):
                 self.assertIn("stackedbox_top.png", upper.evaluate("el => getComputedStyle(el).borderImageSource"))
                 self.assertIn("stackedbox_bottom.png", lower.evaluate("el => getComputedStyle(el).borderImageSource"))
 
+    def test_adding_rows_appends_empty_rows_at_bottom(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'append-rows-host'")
+        host = self.page.locator("#append-rows-host")
+        self.page.get_by_label("Rows", exact=True).fill("2")
+        self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+        for row in (1, 2):
+            self.button("Stacked box").click()
+            self.page.get_by_label("R. Span", exact=True).fill("1")
+            self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
+            self.page.get_by_label("Row", exact=True).fill(str(row))
+            self.page.get_by_label("Row", exact=True).dispatch_event("change")
+        snapshot = "el => SheetLayout.items(el).map(c => [SheetLayout.place(c), SheetLayout.extent(c)])"
+        before = host.evaluate(snapshot)
+        host.dispatch_event("click")
+        self.page.get_by_label("Rows", exact=True).fill("4")
+        self.page.get_by_label("Rows", exact=True).dispatch_event("change")
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el).rows"), 4)
+        self.assertEqual(host.evaluate(snapshot), before)
+        self.assertTrue(host.evaluate("""el => SheetLayout.items(el).every(c => {
+            const p = SheetLayout.place(c); return p.y + p.h - 1 <= 2; })"""))
+
     def test_stacked_grid_borders_update_after_moving_above(self):
         self.open(Path("index.html"))
         self.edit()
@@ -745,15 +821,15 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'moving-stack-first'")
         first = self.page.locator("#moving-stack-first")
-        self.page.get_by_label("Height", exact=True).fill("1")
-        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("R. Span", exact=True).fill("1")
+        self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
         self.page.get_by_label("Row", exact=True).fill("3")
         self.page.get_by_label("Row", exact=True).dispatch_event("change")
         self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'moving-stack-second'")
         second = self.page.locator("#moving-stack-second")
-        self.page.get_by_label("Height", exact=True).fill("1")
-        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("R. Span", exact=True).fill("1")
+        self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
         self.page.get_by_label("Row", exact=True).fill("2")
         self.page.get_by_label("Row", exact=True).dispatch_event("change")
         first.dispatch_event("click")
@@ -787,29 +863,26 @@ class SheetEditorTests(unittest.TestCase):
                     self.button("Shadowbox").click()
                     self.page.locator(".se-selected").evaluate("el => el.id = 'closed-edge-host'")
                     host = self.page.locator("#closed-edge-host")
-                    self.page.get_by_label("Fit content height (no fixed rows)").check()
+                    self.free_rows()
                     self.button("Stacked box").click()
                     self.page.locator(".se-selected").evaluate("el => el.id = 'closed-edge-box'")
                     edge = self.page.locator("#closed-edge-box")
                     self.page.get_by_label("Type", exact=True).select_option(f"textbox_stacked_{position}")
+                    if position == "top":
+                        self.page.get_by_label("Row", exact=True).fill(str(count + 1))
+                        self.page.get_by_label("Row", exact=True).dispatch_event("change")
                     for _ in range(count):
-                        if position == "top":
-                            self.button("Stacked box").drag_to(host, target_position={
-                                "x": edge.bounding_box()["x"] - host.bounding_box()["x"] + 5,
-                                "y": edge.bounding_box()["y"] - host.bounding_box()["y"] + 1
-                            })
-                        else:
-                            self.button("Stacked box").click()
+                        self.button("Stacked box").click()
                     automatic_styles = ["lone"] if count == 1 else ["top", "bottom"]
                     expected = (automatic_styles + ["top"] if position == "top" else
                                 ["bottom"] + automatic_styles)
                     boxes = host.locator(":scope > div")
-                    sources = "boxes => boxes.map(box => getComputedStyle(box).borderImageSource)"
+                    sources = "boxes => boxes.sort((a, b) => SheetLayout.place(a).y - SheetLayout.place(b).y).map(box => getComputedStyle(box).borderImageSource)"
                     for source, style in zip(boxes.evaluate_all(sources), expected):
                         self.assertIn(f"stackedbox_{style}.png", source)
                     edge.dispatch_event("click")
                     self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_middle")
-                    automatic_edge = boxes.nth(count - 1 if position == "top" else 1)
+                    automatic_edge = host.locator(":scope > div:not(#closed-edge-box)").nth(count - 1 if position == "top" else 0)
                     joined_style = ("top" if count == 1 else "middle") if position == "top" else (
                         "bottom" if count == 1 else "middle")
                     self.assertIn(f"stackedbox_{joined_style}.png",
@@ -831,7 +904,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'separate-stacks-host'")
         host = self.page.locator("#separate-stacks-host")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Stacked box").click()
         self.button("Standalone box").click()
         self.assertEqual(host.locator(":scope > div").evaluate_all(classes),
@@ -866,7 +939,7 @@ class SheetEditorTests(unittest.TestCase):
         self.assertIsNone(boxes.nth(0).get_attribute("data-feature-position"))
         self.assertIsNone(boxes.nth(2).get_attribute("data-feature-position"))
 
-    def test_stat_block_keeps_fixed_dimensions_in_grid_and_stack(self):
+    def test_stat_block_keeps_fixed_dimensions_in_grid_and_free_rows(self):
         host = self.stats_grid_host(width=140, columns=2)
         self.button("Stat block").click()
         stat = host.locator(":scope > .statbox")
@@ -875,15 +948,15 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Saving throws").click()
         stat.dispatch_event("click")
 
-        def verify_size_and_controls(grid):
-            self.assertEqual(self.page.locator(".se-edge:visible").count(), 4 if grid else 0)
+        def verify_size_and_controls():
+            self.assertEqual(self.page.locator(".se-edge:visible").count(), 4)
             self.assertTrue(self.page.locator(".se-handle").is_visible())
             self.assertEqual(self.page.get_by_label("Width", exact=True).count(), 0)
             self.assertEqual(self.page.get_by_label("Height", exact=True).count(), 0)
-            self.assertEqual(self.page.get_by_label("Column", exact=True).count(), int(grid))
-            self.assertEqual(self.page.get_by_label("Row", exact=True).count(), int(grid))
-            self.assertEqual(self.page.get_by_label("Column span", exact=True).count(), int(grid))
-            self.assertEqual(self.page.get_by_label("Row span", exact=True).count(), int(grid))
+            self.assertEqual(self.page.get_by_label("Column", exact=True).count(), 1)
+            self.assertEqual(self.page.get_by_label("Row", exact=True).count(), 1)
+            self.assertEqual(self.page.get_by_label("C. Span", exact=True).count(), 1)
+            self.assertEqual(self.page.get_by_label("R. Span", exact=True).count(), 1)
             for medium in ("screen", "print"):
                 self.page.emulate_media(media=medium)
                 bounds = stat.bounding_box()
@@ -896,21 +969,21 @@ class SheetEditorTests(unittest.TestCase):
             self.assertLessEqual(rows.last.bounding_box()["y"] + rows.last.bounding_box()["height"],
                                  bounds["y"] + bounds["height"] + 0.5)
 
-        verify_size_and_controls(True)
+        verify_size_and_controls()
         self.page.get_by_label("Column", exact=True).fill("2")
         self.page.get_by_label("Column", exact=True).dispatch_event("change")
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 2)
-        verify_size_and_controls(True)
+        verify_size_and_controls()
         host.dispatch_event("click")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.page.get_by_label("Layout mode", exact=True).select_option("rows")
         stat.dispatch_event("click")
-        verify_size_and_controls(False)
+        verify_size_and_controls()
         path = self.download()
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
         self.edit()
         stat.dispatch_event("click")
-        verify_size_and_controls(False)
+        verify_size_and_controls()
 
     def test_stat_grid_divisions_recalculate_minimum_footprint(self):
         host = self.stats_grid_host(width=180, columns=1, rows=1)
@@ -926,15 +999,16 @@ class SheetEditorTests(unittest.TestCase):
                                  {"x": 1, "y": 1, "w": w, "h": h})
         stat.dispatch_event("click")
         self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
-        for label, value in (("Column span", 2), ("Row span", 3)):
+        for label, value in (("C. Span", 2), ("R. Span", 3)):
             self.page.get_by_label(label, exact=True).fill(str(value))
             self.page.get_by_label(label, exact=True).dispatch_event("change")
         host.dispatch_event("click")
         for label, value in (("Columns", 4), ("Rows", 8)):
             self.page.get_by_label(label, exact=True).fill(str(value))
             self.page.get_by_label(label, exact=True).dispatch_event("change")
-        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 4, "h": 6})
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        # Added rows are empty at the bottom; the enlarged row span is kept as-is.
+        self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 4, "h": 3})
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
 
     def test_stat_grid_drops_reserve_minimum_cells_and_default_to_center(self):
         for width, columns, span, side in ((100, 3, 2, "left"), (100, 3, 2, "right"),
@@ -972,7 +1046,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Stat block").click()
         stat = host.locator(":scope > .statbox")
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 2)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "center")
+        self.assertEqual(stat.get_attribute("data-align"), "center")
         self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
         edge = self.page.locator(".se-edge-e").bounding_box()
         xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
@@ -981,7 +1055,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.mouse.move(xs[3] - 2, edge["y"] + edge["height"] / 2, steps=5)
         self.page.mouse.up()
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 3)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
         edge = self.page.locator(".se-edge-s").bounding_box()
         ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
         self.page.mouse.move(edge["x"] + edge["width"] / 2, edge["y"] + 4)
@@ -989,7 +1063,7 @@ class SheetEditorTests(unittest.TestCase):
         self.page.mouse.move(edge["x"] + edge["width"] / 2, ys[3] - 2, steps=5)
         self.page.mouse.up()
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).h"), 3)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
         for alignment in ("center", "top-left", "top", "top-right", "left", "right",
                           "bottom-left", "bottom", "bottom-right"):
             with self.subTest(alignment=alignment):
@@ -1012,24 +1086,24 @@ class SheetEditorTests(unittest.TestCase):
         self.page.wait_for_selector("#sheet-editor")
         self.edit()
         stat.dispatch_event("click")
-        self.assertEqual(self.page.get_by_label("Column span", exact=True).input_value(), "3")
-        self.assertEqual(self.page.get_by_label("Row span", exact=True).input_value(), "3")
+        self.assertEqual(self.page.get_by_label("C. Span", exact=True).input_value(), "3")
+        self.assertEqual(self.page.get_by_label("R. Span", exact=True).input_value(), "3")
         self.assertEqual(self.page.get_by_label("Alignment", exact=True).input_value(), "bottom-right")
-        self.page.get_by_label("Column span", exact=True).fill("1")
-        self.page.get_by_label("Column span", exact=True).dispatch_event("change")
+        self.page.get_by_label("C. Span", exact=True).fill("1")
+        self.page.get_by_label("C. Span", exact=True).dispatch_event("change")
         self.assertIn("60 mm wide and 24 mm high", self.page.locator(".se-status").text_content())
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).w"), 3)
-        self.page.get_by_label("Column span", exact=True).fill("2")
-        self.page.get_by_label("Column span", exact=True).dispatch_event("change")
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
-        self.page.get_by_label("Row span", exact=True).fill("2")
-        self.page.get_by_label("Row span", exact=True).dispatch_event("change")
+        self.page.get_by_label("C. Span", exact=True).fill("2")
+        self.page.get_by_label("C. Span", exact=True).dispatch_event("change")
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
+        self.page.get_by_label("R. Span", exact=True).fill("2")
+        self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).h"), 2)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
         self.button("Undo").click()
         self.button("Undo").click()
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 3, "h": 3})
-        self.assertEqual(stat.get_attribute("data-stat-align"), "bottom-right")
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-right")
 
     def test_stat_grid_reserves_rows_when_cells_are_short(self):
         host = self.stats_grid_host(height=100, rows=8)
@@ -1062,6 +1136,8 @@ class SheetEditorTests(unittest.TestCase):
         self.small_box("Simple box").click()
         self.page.get_by_label("Column", exact=True).fill("2")
         self.page.get_by_label("Column", exact=True).dispatch_event("change")
+        self.page.get_by_label("R. Span", exact=True).fill("4")
+        self.page.get_by_label("R. Span", exact=True).dispatch_event("change")
         self.button("Stat block").click()
         self.assertEqual(host.locator(".statbox").count(), 0)
         self.assertIn("no free cell", self.page.locator(".se-status").text_content())
@@ -1078,13 +1154,13 @@ class SheetEditorTests(unittest.TestCase):
             "x": xs[-1] - 5 - bounds["x"], "y": (ys[0] + ys[1]) / 2 - bounds["y"]
         })
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 1, "w": 2, "h": 1})
-        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+        self.assertEqual(stat.get_attribute("data-align"), "top-left")
         self.button("Undo").click()
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 1)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+        self.assertEqual(stat.get_attribute("data-align"), "top-left")
         self.button("Redo").click()
         self.assertEqual(stat.evaluate("el => SheetLayout.place(el).x"), 2)
-        self.assertEqual(stat.get_attribute("data-stat-align"), "top-left")
+        self.assertEqual(stat.get_attribute("data-align"), "top-left")
 
     def test_stat_grid_duplicate_preserves_alignment_and_single_cell_footprint(self):
         host = self.stats_grid_host(width=140, columns=2)
@@ -1096,7 +1172,7 @@ class SheetEditorTests(unittest.TestCase):
         for index in range(2):
             self.assertEqual(stats.nth(index).evaluate("el => SheetLayout.place(el)"),
                              {"x": index + 1, "y": 1, "w": 1, "h": 1})
-            self.assertEqual(stats.nth(index).get_attribute("data-stat-align"), "bottom-right")
+            self.assertEqual(stats.nth(index).get_attribute("data-align"), "bottom-right")
         host.dispatch_event("click")
         self.page.get_by_label("Columns", exact=True).fill("1")
         self.page.get_by_label("Columns", exact=True).dispatch_event("change")
@@ -1105,7 +1181,7 @@ class SheetEditorTests(unittest.TestCase):
         for index in range(2):
             self.assertEqual(stats.nth(index).evaluate("el => SheetLayout.place(el)"),
                              {"x": index + 1, "y": 1, "w": 1, "h": 1})
-            self.assertEqual(stats.nth(index).get_attribute("data-stat-align"), "bottom-right")
+            self.assertEqual(stats.nth(index).get_attribute("data-align"), "bottom-right")
 
     def test_long_custom_stat_list_does_not_stretch_or_hide_entries(self):
         host = self.stats_host()
@@ -1356,7 +1432,206 @@ class SheetEditorTests(unittest.TestCase):
         feature.dispatch_event("click")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Stacked box")
 
-    def test_grid_container_can_become_a_fit_content_column(self):
+    def test_free_tracks_follow_largest_child_and_update_with_content(self):
+        for axis in ("rows", "columns"):
+            with self.subTest(axis=axis):
+                host = self.stats_grid_host(width=160, height=150,
+                                            columns=2 if axis == "rows" else 3,
+                                            rows=3 if axis == "rows" else 2)
+                host.evaluate("""(el, axis) => {
+                    for (const [track, sizes] of [[20, 50], [30, 70], [25, 40]].entries()) {
+                        sizes.forEach((size, cross) => {
+                            const child = document.createElement('div'), content = document.createElement('div');
+                            content.style.width = `${axis === 'columns' ? size : 10}px`;
+                            content.style.height = `${axis === 'rows' ? size : 10}px`;
+                            child.appendChild(content);
+                            child.setAttribute('data-align', 'bottom-right');
+                            if (!track && !cross) SheetLayout.setSize(child, 'grid', 1, 1);
+                            el.appendChild(child);
+                            SheetLayout.setPlace(child, el, {
+                                x: axis === 'rows' ? cross + 1 : track + 1,
+                                y: axis === 'rows' ? track + 1 : cross + 1, w: 1, h: 1
+                            });
+                            SheetLayout.setExtent(child, { width: 1, height: 1 });
+                        });
+                    }
+                }""", axis)
+                before = host.evaluate("el => SheetLayout.items(el).map(SheetLayout.place)")
+                self.assertEqual(self.page.get_by_label("Layout mode", exact=True).locator("option").all_text_contents(),
+                                 ["Fixed grid", "Free rows", "Free columns"])
+                self.page.get_by_label("Layout mode", exact=True).select_option(axis)
+                self.settle()
+                for medium in ("screen", "print"):
+                    self.page.emulate_media(media=medium)
+                    tracks = host.evaluate("(el, axis) => getComputedStyle(el)[axis === 'rows' ? 'gridTemplateRows' : 'gridTemplateColumns'].split(' ').map(parseFloat)", axis)
+                    for actual, expected in zip(tracks, [50, 70, 40], strict=True):
+                        self.assertAlmostEqual(actual, expected, delta=0.5)
+                self.page.emulate_media(media="screen")
+                self.assertEqual(host.evaluate("el => SheetLayout.items(el).map(SheetLayout.place)"), before)
+                first = host.locator(":scope > div").first
+                first.locator(":scope > div").evaluate("(el, axis) => el.style[axis === 'rows' ? 'height' : 'width'] = '90px'", axis)
+                self.settle()
+                tracks = host.evaluate("(el, axis) => getComputedStyle(el)[axis === 'rows' ? 'gridTemplateRows' : 'gridTemplateColumns'].split(' ').map(parseFloat)", axis)
+                self.assertAlmostEqual(tracks[0], 90, delta=0.5)
+                first.dispatch_event("click")
+                automatic = "Height" if axis == "rows" else "Width"
+                manual = "Width" if axis == "rows" else "Height"
+                self.assertTrue(self.page.get_by_label(automatic, exact=True).is_disabled())
+                self.assertEqual(self.page.get_by_label(automatic, exact=True).get_attribute("placeholder"), "Auto")
+                self.assertTrue(self.page.get_by_label(manual, exact=True).is_enabled())
+                for side in (("n", "s") if axis == "rows" else ("e", "w")):
+                    self.assertTrue(self.page.locator(f".se-size-edge-{side}").is_hidden())
+                    edge = self.page.locator(f".se-edge-{side}").bounding_box()
+                    area = first.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+                    length = "width" if axis == "rows" else "height"
+                    self.assertAlmostEqual(edge[length], area[length], delta=0.5)
+                self.assertFalse(host.evaluate("el => el.hasAttribute('data-se-overflow')"))
+
+    def test_free_tracks_keep_content_size_and_overflow_below_or_right(self):
+        for axis in ("rows", "columns"):
+            with self.subTest(axis=axis):
+                host = self.stats_grid_host(width=120, height=120,
+                                            columns=1 if axis == "rows" else 3,
+                                            rows=3 if axis == "rows" else 1)
+                host.evaluate("""(el, axis) => {
+                    [20, 500, 500].forEach((size, index) => {
+                        const child = document.createElement('div'), content = document.createElement('div');
+                        content.style.width = `${axis === 'columns' ? size : 10}px`;
+                        content.style.height = `${axis === 'rows' ? size : 10}px`;
+                        child.appendChild(content);
+                        el.appendChild(child);
+                        SheetLayout.setPlace(child, el, {
+                            x: axis === 'columns' ? index + 1 : 1,
+                            y: axis === 'rows' ? index + 1 : 1, w: 1, h: 1
+                        });
+                        SheetLayout.setExtent(child, { width: 1, height: 1 });
+                    });
+                }""", axis)
+                self.page.get_by_label("Layout mode", exact=True).select_option(axis)
+                self.settle()
+                tracks, available, gap = host.evaluate("""(el, axis) => {
+                    const style = getComputedStyle(el), box = SheetLayout.contentBox(el);
+                    return [style[axis === 'rows' ? 'gridTemplateRows' : 'gridTemplateColumns'].split(' ').map(parseFloat),
+                            box[axis === 'rows' ? 'height' : 'width'],
+                            parseFloat(style[axis === 'rows' ? 'rowGap' : 'columnGap'])];
+                }""", axis)
+                for track, size in zip(tracks, (20, 500, 500)):
+                    self.assertAlmostEqual(track, size, delta=0.5)
+                self.assertGreater(sum(tracks) + 2 * gap, available)
+                # Every child keeps its full size; the last one ends past the container's bottom/right edge.
+                self.assertTrue(host.evaluate("""(el, axis) => [...el.children].every(child => {
+                    const outer = child.getBoundingClientRect(), inner = child.firstElementChild.getBoundingClientRect();
+                    return axis === 'rows' ? outer.height + 0.5 >= inner.height : outer.width + 0.5 >= inner.width;
+                })""", axis))
+                self.assertEqual(host.evaluate("el => getComputedStyle(el).overflow"), "visible")
+                self.assertTrue(host.evaluate("el => el.hasAttribute('data-se-overflow')"))
+                self.assertTrue(self.page.locator(".se-overflow-warning").is_visible())
+                self.assertIn("overflow remains visible", self.page.locator(".se-overflow-warning").text_content())
+                self.assertNotIn("data-se-overflow", self.page.evaluate("() => SheetEditor.serialize()"))
+                self.assertTrue(host.evaluate("""(el, axis) => {
+                    const content = el.lastElementChild.firstElementChild.getBoundingClientRect();
+                    const box = SheetLayout.contentBox(el);
+                    return axis === 'rows' ? content.bottom > box.bottom : content.right > box.right;
+                }""", axis))
+                host.evaluate("""(el, axis) => {
+                    [...el.children].forEach((child, index) => {
+                        child.firstElementChild.style[axis === 'rows' ? 'height' : 'width'] = `${[20, 40, 60][index]}px`;
+                    });
+                }""", axis)
+                self.settle()
+                self.assertFalse(host.evaluate("el => el.hasAttribute('data-se-overflow')"))
+                self.assertTrue(self.page.locator(".se-overflow-warning").is_hidden())
+
+    def test_free_modes_preserve_spans_alignment_titles_and_saved_sizes(self):
+        host = self.stats_grid_host(width=180, height=160, columns=3, rows=4)
+        self.page.get_by_label("Title", exact=True).fill("Adaptive grid")
+        self.page.get_by_label("Title", exact=True).press("Tab")
+        self.add_fancy()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'adaptive-child'")
+        child = self.page.locator("#adaptive-child")
+        for label, value in (("C. Span", 3), ("R. Span", 3), ("Width", 2), ("Height", 2)):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
+        self.write_feature_text("Content-driven rows\n" * 8)
+        before = child.evaluate("el => [SheetLayout.place(el), SheetLayout.extent(el), el.getAttribute('data-align')]")
+        for mode in ("rows", "columns", "fixed", "columns"):
+            host.dispatch_event("click")
+            self.page.get_by_label("Layout mode", exact=True).select_option(mode)
+            self.assertEqual(child.evaluate("el => [SheetLayout.place(el), SheetLayout.extent(el), el.getAttribute('data-align')]"), before)
+            self.assertEqual(host.evaluate("el => SheetLayout.size(el)"), {"cols": 3, "rows": 4})
+            self.assertTrue(self.page.get_by_label("Rows", exact=True).is_enabled())
+            area = child.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+            title = host.locator(":scope > [data-shadowbox-title]").bounding_box()
+            self.assertLessEqual(title["y"] + title["height"], area["top"] + 0.5)
+            if mode != "fixed":
+                content_size = child.evaluate("(el, mode) => mode === 'rows' ? el.scrollHeight : el.scrollWidth", mode)
+                self.assertLessEqual(content_size, area["height" if mode == "rows" else "width"] + 1)
+        child.dispatch_event("click")
+        self.assertTrue(self.page.get_by_label("Width", exact=True).is_disabled())
+        self.assertEqual(self.page.get_by_label("Height", exact=True).input_value(), "2")
+        self.button("Undo").click()
+        self.assertEqual(host.evaluate("el => SheetLayout.sizing(el)"), "fixed")
+        self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "2")
+        self.button("Redo").click()
+        path = self.download()
+        self.assertNotIn("data-se-overflow", path.read_text(encoding="utf-8"))
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(host.get_attribute("data-track-sizing"), "columns")
+        self.assertEqual(child.evaluate("el => [SheetLayout.place(el), SheetLayout.extent(el), el.getAttribute('data-align')]"), before)
+        self.assertEqual(host.locator(":scope > [data-shadowbox-title]").text_content(), "Adaptive grid")
+        self.edit()
+        host.dispatch_event("click")
+        self.assertEqual(self.page.get_by_label("Layout mode", exact=True).input_value(), "columns")
+
+    def test_stat_drawings_can_grow_empty_free_tracks_without_stretching(self):
+        for axis in ("rows", "columns"):
+            with self.subTest(axis=axis):
+                host = self.stats_grid_host(width=180, height=160, columns=6, rows=6)
+                self.page.get_by_label("Layout mode", exact=True).select_option(axis)
+                self.button("Stat block").click()
+                stat = host.locator(":scope > .statbox")
+                self.assertEqual(stat.count(), 1)
+                place = stat.evaluate("el => SheetLayout.place(el)")
+                self.assertEqual(place["h" if axis == "rows" else "w"], 1)
+                bounds = stat.bounding_box()
+                self.assertAlmostEqual(bounds["width"], 60 * 96 / 25.4, delta=0.5)
+                self.assertAlmostEqual(bounds["height"], 24 * 96 / 25.4, delta=0.5)
+                area = stat.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+                self.assertGreaterEqual(area["width"] + 0.5, bounds["width"])
+                self.assertGreaterEqual(area["height"] + 0.5, bounds["height"])
+
+    def test_legacy_fit_content_converts_only_when_a_mode_is_chosen(self):
+        host = self.stats_grid_host(width=140, height=140, columns=2)
+        host.evaluate("""el => {
+            SheetLayout.setSize(el, 'stack', 2, 1);
+            for (const w of [1, 1, 2, 1]) {
+                const child = document.createElement('div'), content = document.createElement('div');
+                content.style.cssText = 'height:20px;width:20px';
+                child.appendChild(content);
+                el.appendChild(child);
+                SheetLayout.setPlace(child, el, { x: 1, y: 1, w, h: 1 });
+            }
+        }""")
+        host.dispatch_event("click")
+        self.assertEqual(host.get_attribute("data-layout"), "stack")
+        self.assertEqual(self.page.get_by_label("Layout mode", exact=True).input_value(), "")
+        self.assertIn("Legacy fit-content", self.page.locator(".se-layout").text_content())
+        self.page.get_by_label("Layout mode", exact=True).select_option("rows")
+        self.assertEqual(host.evaluate("el => SheetLayout.size(el)"), {"cols": 2, "rows": 3})
+        self.assertEqual(host.evaluate("el => SheetLayout.items(el).map(SheetLayout.place)"), [
+            {"x": 1, "y": 1, "w": 1, "h": 1},
+            {"x": 2, "y": 1, "w": 1, "h": 1},
+            {"x": 1, "y": 2, "w": 2, "h": 1},
+            {"x": 1, "y": 3, "w": 1, "h": 1},
+        ])
+        self.button("Undo").click()
+        self.assertEqual(host.get_attribute("data-layout"), "stack")
+        self.button("Redo").click()
+        self.assertEqual(host.get_attribute("data-track-sizing"), "rows")
+
+    def test_grid_container_can_use_free_rows_and_save(self):
         self.open(Path("index.html"))
         self.edit()
         self.assertEqual(self.button("Column (fits content)").count(), 0)
@@ -1364,19 +1639,78 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Grid container").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'fit-content-test-grid'")
         grid = self.page.locator("#fit-content-test-grid")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
-        self.assertEqual(grid.get_attribute("data-layout"), "stack")
+        self.free_rows()
+        self.assertEqual(grid.get_attribute("data-layout"), "grid")
+        self.assertEqual(grid.get_attribute("data-track-sizing"), "rows")
         self.assertEqual(self.page.locator(".se-selection").inner_text(), "Grid container")
         self.button("Stacked box").click()
         self.assertEqual(self.page.get_by_role("heading", name="Width in its column", exact=True).count(), 0)
-        self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "1")
+        self.assertEqual(self.page.get_by_label("C. Span", exact=True).input_value(), "1")
         self.add_fancy()
         self.assertEqual(grid.locator(":scope > *").count(), 2)
         path = self.download()
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
-        saved = self.page.locator('#fit-content-test-grid[data-layout="stack"]')
+        saved = self.page.locator('#fit-content-test-grid[data-track-sizing="rows"]')
         self.assertEqual(saved.locator(":scope > *").count(), 2)
+
+    def test_legacy_shadowbox_title_stays_above_cells_in_every_layout_mode(self):
+        self.open(Path("index.html"))
+        self.edit()
+        box = self.page.locator(".shadowbox:has(> .boxLabelInside:text-is('Race and Background'))")
+        box.evaluate("el => el.id = 'legacy-title-box'")
+        box = self.page.locator("#legacy-title-box")
+        title = box.locator(":scope > .boxLabelInside")
+        children = box.evaluate("el => SheetLayout.items(el).length")
+        box.dispatch_event("click")
+        for mode in ("rows", "fixed", "columns"):
+            with self.subTest(mode=mode):
+                self.page.get_by_label("Layout mode", exact=True).select_option(mode)
+                self.settle()
+                self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), children)
+                self.assertEqual(title.get_attribute("style"), None)
+                self.assertEqual(box.evaluate("el => SheetLayout.items(el).map(c => SheetLayout.place(c).y)")[0], 1)
+                tight = title.evaluate("""el => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return [el.getBoundingClientRect().height, range.getBoundingClientRect().height];
+                }""")
+                self.assertAlmostEqual(tight[0], tight[1], delta=1)
+                cells = box.evaluate("el => SheetLayout.lines(el, 'y')")
+                bounds = title.bounding_box()
+                self.assertLessEqual(bounds["y"] + bounds["height"], cells[0] + 0.5)
+                first = box.evaluate("el => SheetLayout.items(el)[0].getBoundingClientRect().top")
+                self.assertGreaterEqual(first, bounds["y"] + bounds["height"] - 0.5)
+                rows = box.evaluate("el => getComputedStyle(el).gridTemplateRows.split(' ').length")
+                self.assertEqual(rows, box.evaluate("el => SheetLayout.size(el).rows") + 1)
+        # A long title wraps instead of widening free columns.
+        title.evaluate("el => el.textContent = 'An extremely long shadowbox title '.repeat(8)")
+        self.settle()
+        self.assertLessEqual(title.bounding_box()["width"], box.evaluate("el => SheetLayout.contentBox(el).width") + 0.5)
+        self.assertGreater(title.bounding_box()["height"], 30)
+
+    def test_fixed_grid_rows_share_space_below_legacy_shadowbox_title(self):
+        self.open(Path("index.html"))
+        box = self.page.locator(".shadowbox:has(> .boxLabelInside:text-is('Class Features'))")
+        result = box.evaluate("""el => {
+            const style = getComputedStyle(el);
+            const content = SheetLayout.contentBox(el);
+            const title = el.querySelector(':scope > .boxLabelInside').getBoundingClientRect();
+            const rows = style.gridTemplateRows.split(' ').map(parseFloat).slice(1);
+            const gap = parseFloat(style.rowGap) || 0;
+            return {
+                available: content.bottom - title.bottom - gap * rows.length,
+                rows,
+                first: SheetLayout.lines(el, 'y')[0], titleBottom: title.bottom,
+                last: Math.max(...SheetLayout.items(el).map(c => c.getBoundingClientRect().bottom)),
+                bottom: content.bottom,
+            };
+        }""")
+        self.assertEqual(len(result["rows"]), 4)
+        for row in result["rows"]:
+            self.assertAlmostEqual(row, result["available"] / 4, delta=0.5)
+        self.assertGreaterEqual(result["first"], result["titleBottom"] - 0.5)
+        self.assertLessEqual(result["last"], result["bottom"] + 0.5)
 
     def test_sidebar_panels_are_stacked_and_keep_controls_separate(self):
         self.open(Path("index.html"))
@@ -1409,6 +1743,12 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
+        # Span a free full-height column so the long title leaves room for the grid cells.
+        self.page.locator(".se-selected").evaluate("""el => {
+            const parent = el.parentElement;
+            SheetLayout.setPlace(el, parent, SheetLayout.freeSpot(parent, 1, SheetLayout.size(parent).rows, [el]));
+            SheetLayout.setExtent(el, { width: 1, height: SheetLayout.place(el).h });
+        }""")
         title_input = self.page.get_by_label("Title", exact=True)
         self.assertEqual(title_input.input_value(), "")
         title = "A long shadowbox title that wraps across multiple lines withoutanyspacesatallinthefinalpart"
@@ -1443,7 +1783,7 @@ class SheetEditorTests(unittest.TestCase):
         rows.fill("2")
         rows.press("Tab")
         box.locator(":scope > .textbox_big").dispatch_event("click")
-        height = self.page.get_by_label("Height", exact=True)
+        height = self.page.get_by_label("R. Span", exact=True)
         height.fill("1")
         height.press("Tab")
         row = self.page.get_by_label("Row", exact=True)
@@ -1526,12 +1866,12 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.get_by_label("Title", exact=True).fill("Features")
         self.page.get_by_label("Title", exact=True).press("Tab")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         box = self.page.locator(".shadowbox:has(> [data-shadowbox-title])")
         self.button("Stacked box").click()
         self.add_fancy()
         box.dispatch_event("click")
-        self.page.get_by_label("Fit content height (no fixed rows)").uncheck()
+        self.page.get_by_label("Layout mode", exact=True).select_option("fixed")
         self.assertEqual(box.get_attribute("data-layout"), "grid")
         self.assertEqual(box.evaluate("el => SheetLayout.items(el).length"), 2)
         self.assertEqual(box.evaluate("el => SheetLayout.lines(el, 'y').length"),
@@ -1564,7 +1904,7 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Stacked box").click()
         feature = self.page.locator(".se-selected")
         self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_top")
@@ -1574,8 +1914,10 @@ class SheetEditorTests(unittest.TestCase):
         self.assertTrue(feature.evaluate("el => el.classList.contains('textbox_stacked_top')"))
         self.assertEqual(feature.locator(":scope > .boxLabelInside b").text_content(), "Custom feature")
         self.assertEqual(feature.locator(".leveltag, .leveltag_text, .levelbox").count(), 0)
+        self.page.get_by_label("Row", exact=True).fill("3")
+        self.page.get_by_label("Row", exact=True).dispatch_event("change")
         self.button("Duplicate").click()
-        self.button("Up").click()
+        self.button("Down").click()
         self.assertEqual(self.page.locator('[data-feature-position="textbox_stacked_top"]').count(), 2)
         self.assertTrue(feature.evaluate("el => el.classList.contains('textbox_stacked_top')"))
         self.page.get_by_label("Type", exact=True).select_option("textbox_stacked_middle")
@@ -1727,7 +2069,7 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.add_fancy()
         self.write_feature_text("Preserved feature text")
         feature = self.page.locator(".se-selected")
@@ -1746,7 +2088,7 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout > grid-container").nth(2).dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.add_fancy()
         self.page.get_by_label("Title", exact=True).fill("Arcanum frame")
         self.page.get_by_label("Title", exact=True).press("Tab")
@@ -1824,11 +2166,11 @@ class SheetEditorTests(unittest.TestCase):
         self.assertEqual(self.button("Text box").count(), 0)
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Stacked box").click()
         self.button("Stacked box").click()
         self.button("Stacked box").click()
-        features = self.page.locator(".shadowbox[data-layout='stack']").last.locator(":scope > div")
+        features = self.page.locator(".shadowbox[data-track-sizing='rows']").last.locator(":scope > div")
         feature = features.nth(1)
         feature.dispatch_event("click")
         self.write_feature_text("Preserved feature text")
@@ -2034,9 +2376,9 @@ class SheetEditorTests(unittest.TestCase):
                              self.page.locator(".se-sidebar").bounding_box()["x"])
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Banner").click()
-        shadow = self.page.locator(".shadowbox[data-layout='stack']").last
+        shadow = self.page.locator(".shadowbox[data-track-sizing='rows']").last
         banner = shadow.locator(":scope > .skill_banner")
         self.assertEqual(self.page.locator(".se-selection").text_content(), "Banner")
         self.assertEqual(banner.locator(":scope > *").count(), 1)
@@ -2069,7 +2411,8 @@ class SheetEditorTests(unittest.TestCase):
         simple = shadow.locator(":scope > .simplebox")
         self.page.get_by_label("Text", exact=True).fill("+1")
         self.page.get_by_label("Text", exact=True).press("Tab")
-        self.assertAlmostEqual(simple.bounding_box()["width"], 18.5 * 96 / 25.4, delta=1)
+        self.assertAlmostEqual(simple.evaluate("el => parseFloat(getComputedStyle(el, '::before').width)"),
+                               18.5 * 96 / 25.4, delta=1)
         self.page.locator(".se-handle").drag_to(banner, target_position={"x": box["width"] - 5, "y": 5})
         self.assertIn("right side of the banner already has a box", self.page.locator(".se-status").text_content())
         right.dispatch_event("click")
@@ -2105,6 +2448,8 @@ class SheetEditorTests(unittest.TestCase):
         simple = self.page.locator(".se-selected")
         simple.evaluate("el => el.id = 'span-test-simple'")
         simple = self.page.locator("#span-test-simple")
+        # Without an explicit size the box fills whatever span it is given.
+        simple.evaluate("el => SheetLayout.setExtent(el, null)")
         self.page.get_by_label("Text", exact=True).fill("Box")
         self.page.get_by_label("Text", exact=True).press("Tab")
         self.small_box("Max uses").click()
@@ -2140,6 +2485,363 @@ class SheetEditorTests(unittest.TestCase):
             self.assertAlmostEqual(tracker_position[0], tracker_position[1], delta=1, msg=f"{w}x{h}")
             self.assertAlmostEqual(tracker_position[2], tracker_position[3], delta=1, msg=f"{w}x{h}")
             self.assertGreater(area_w, 18.5 * 96 / 25.4 if w == 2 else 0)
+
+    def test_size_growth_expands_span_and_span_inputs_preserve_size(self):
+        host = self.stats_grid_host(width=180, height=160, columns=6, rows=6)
+        self.add_fancy()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'growth-feature'")
+        feature = self.page.locator("#growth-feature")
+
+        def fill(label, value):
+            self.page.get_by_label(label, exact=True).fill(str(value))
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+
+        fill("C. Span", 3)
+        boxes = {name: self.page.get_by_label(name, exact=True).bounding_box()
+                 for name in ("Column", "C. Span", "Width", "Row", "R. Span", "Height")}
+        for top, bottom in (("Column", "Row"), ("C. Span", "R. Span"), ("Width", "Height")):
+            self.assertAlmostEqual(boxes[top]["x"], boxes[bottom]["x"], delta=0.5)
+            self.assertGreater(boxes[bottom]["y"], boxes[top]["y"] + boxes[top]["height"] - 1)
+        for first, second in (("Column", "C. Span"), ("C. Span", "Width"), ("Row", "R. Span"), ("R. Span", "Height")):
+            self.assertAlmostEqual(boxes[first]["y"], boxes[second]["y"], delta=0.5)
+            self.assertLessEqual(boxes[first]["x"] + boxes[first]["width"], boxes[second]["x"])
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 1})
+        fill("Column", 4)
+        fill("Row", 6)
+        fill("C. Span", 4)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 3, "y": 6, "w": 4, "h": 1})
+        fill("R. Span", 3)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 3, "y": 4, "w": 4, "h": 3})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 1})
+        self.page.get_by_label("Alignment", exact=True).select_option("bottom-right")
+        fill("Width", 5)
+        fill("Height", 4)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 3, "w": 5, "h": 4})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 5, "height": 4})
+        self.assertEqual(feature.get_attribute("data-align"), "bottom-right")
+        self.button("Undo").click()
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 4, "w": 5, "h": 3})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 5, "height": 1})
+        self.button("Redo").click()
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 3, "w": 5, "h": 4})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 5, "height": 4})
+
+        # Occupied cells also force left/up growth, without moving on the other axis.
+        host = self.stats_grid_host(width=180, height=160, columns=6, rows=6)
+        self.add_fancy()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'growth-feature'")
+        fill("Column", 3)
+        fill("Row", 3)
+        host.evaluate("""el => {
+            for (const [x, y] of [[4, 3], [2, 4]]) {
+                const block = document.createElement('div');
+                block.className = 'textbox_stacked_lone';
+                el.appendChild(block);
+                SheetLayout.setPlace(block, el, { x, y, w: 1, h: 1 });
+            }
+        }""")
+        fill("C. Span", 2)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 3, "w": 2, "h": 1})
+        fill("R. Span", 2)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 2, "w": 2, "h": 2})
+        fill("Width", 3)
+        fill("Height", 3)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 3, "h": 3})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 3, "height": 3})
+        fill("Width", 6)
+        self.assertIn("cover another block", self.page.locator(".se-status").inner_text())
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 3, "height": 3})
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 3, "h": 3})
+
+    def test_split_size_and_span_handles_resize_independently(self):
+        host = self.stats_grid_host(width=180, height=160, columns=6, rows=6)
+        self.add_fancy()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'split-feature'")
+        feature = self.page.locator("#split-feature")
+        for label in ("C. Span", "R. Span"):
+            self.page.get_by_label(label, exact=True).fill("3")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        self.assertEqual(self.page.locator(".se-edge:visible").count(), 8)
+        area = feature.evaluate("el => SheetLayout.area(el.parentElement, SheetLayout.place(el))")
+        for side in ("n", "e", "s", "w"):
+            blue = self.page.locator(f".se-size-edge-{side}")
+            green = self.page.locator(f".se-edge-{side}")
+            b, g = blue.bounding_box(), green.bounding_box()
+            self.assertEqual(blue.evaluate("el => getComputedStyle(el).backgroundColor"), "rgba(18, 103, 196, 0.667)")
+            self.assertEqual(green.evaluate("el => getComputedStyle(el).backgroundColor"), "rgba(33, 135, 57, 0.667)")
+            vertical = side in ("e", "w")
+            axis, length = ("y", "height") if vertical else ("x", "width")
+            start, total = (area["top"], area["height"]) if vertical else (area["left"], area["width"])
+            blue_offset = total / 2 if side in ("n", "w") else 0
+            green_offset = total / 2 - blue_offset
+            self.assertAlmostEqual(b[axis], start + blue_offset, delta=0.5)
+            self.assertAlmostEqual(b[length], total / 2, delta=0.5)
+            self.assertAlmostEqual(g[axis], start + green_offset, delta=0.5)
+            self.assertAlmostEqual(g[length], total / 2, delta=0.5)
+            line = {"n": area["top"], "s": area["bottom"], "w": area["left"], "e": area["right"]}[side]
+            for box in (b, g):
+                centre = box["x"] + box["width"] / 2 if vertical else box["y"] + box["height"] / 2
+                self.assertAlmostEqual(centre, line, delta=0.5)
+
+        def drag(selector, dx, dy):
+            edge = self.page.locator(selector).bounding_box()
+            x, y = edge["x"] + edge["width"] / 2, edge["y"] + edge["height"] / 2
+            self.page.mouse.move(x, y)
+            self.page.mouse.down()
+            self.page.mouse.move(x + dx, y + dy, steps=5)
+            self.page.mouse.up()
+
+        xs = host.evaluate("el => SheetLayout.lines(el, 'x')")
+        ys = host.evaluate("el => SheetLayout.lines(el, 'y')")
+        step_x, step_y = (xs[-1] - xs[0]) / 6, (ys[-1] - ys[0]) / 6
+        drag(".se-edge-e", step_x, 0)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 4, "h": 3})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 1})
+        drag(".se-size-edge-e", step_x, 0)
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 1})
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el).w"), 4)
+        drag(".se-size-edge-s", 0, step_y * 3)
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el).h"), 4)
+        drag(".se-edge-s", 0, step_y)
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el).h"), 5)
+        drag(".se-size-edge-e", -step_x * 3, 0)
+        self.assertIn("cover another block", self.page.locator(".se-status").inner_text())
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+        feature.dispatch_event("click")
+        edge = self.page.locator(".se-size-edge-e").bounding_box()
+        self.page.mouse.move(edge["x"] + 4, edge["y"] + edge["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(edge["x"] + 4 + step_x, edge["y"] + edge["height"] / 2, steps=3)
+        self.assertTrue(self.page.locator(".se-preview").is_visible())
+        self.page.locator("#sheet-editor").dispatch_event("pointercancel")
+        self.page.mouse.up()
+        self.assertTrue(self.page.locator(".se-preview").is_hidden())
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+
+        for label in ("Column", "Row"):
+            self.page.get_by_label(label, exact=True).fill("2")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        drag(".se-edge-n", 0, -step_y)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 2, "y": 1, "w": 4, "h": 6})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+        drag(".se-edge-w", -step_x, 0)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 5, "h": 6})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 4})
+        drag(".se-size-edge-n", 0, -step_y)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 5, "h": 6})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 5})
+        drag(".se-size-edge-w", -step_x, 0)
+        self.assertEqual(feature.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 5, "h": 6})
+        self.assertEqual(feature.evaluate("el => SheetLayout.extent(el)"), {"width": 3, "height": 5})
+
+    def test_grid_elements_have_span_size_in_cells_and_nine_alignments(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        host = self.page.locator(".se-selected")
+        host.evaluate("el => { el.id = 'extent-host'; SheetLayout.setExtent(el, null); el.style.width = '150mm'; el.style.height = '120mm'; }")
+        for label in ("Columns", "Rows"):
+            self.page.get_by_label(label, exact=True).fill("4")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        self.small_box("Simple box").click()
+        simple = self.page.locator("#extent-host > .simplebox")
+        # New elements take one cell, centred.
+        self.assertEqual(simple.evaluate("el => SheetLayout.place(el)"), {"x": 1, "y": 1, "w": 1, "h": 1})
+        self.assertEqual(simple.get_attribute("data-align"), "center")
+        for label, value in (("C. Span", "3"), ("R. Span", "3")):
+            self.page.get_by_label(label, exact=True).fill(value)
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        # Span changes leave the visible size alone.
+        self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "1")
+        for label in ("Width", "Height"):
+            self.page.get_by_label(label, exact=True).fill("1")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        native = (18.5 * 96 / 25.4, 17 * 96 / 25.4)
+        geometry = """el => {
+            const parent = el.parentElement, box = el.getBoundingClientRect(), frame = getComputedStyle(el, '::before');
+            const p = SheetLayout.place(el), cell = (x, y, w = 1, h = 1) => SheetLayout.area(parent, { x, y, w, h });
+            return { box: [box.left, box.top, box.width, box.height],
+                     cells: [0, 1, 2].map(dy => [0, 1, 2].map(dx => cell(p.x + dx, p.y + dy))),
+                     frame: [parseFloat(frame.width), parseFloat(frame.height)] };
+        }"""
+        expected_x = {"left": 0, "right": 2, "top-left": 0, "bottom-left": 0, "top-right": 2, "bottom-right": 2}
+        expected_y = {"top": 0, "bottom": 2, "top-left": 0, "top-right": 0, "bottom-left": 2, "bottom-right": 2}
+        alignments = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"]
+        for alignment in alignments:
+            self.page.emulate_media(media="screen")
+            self.page.get_by_label("Alignment", exact=True).select_option(alignment)
+            for medium in ("screen", "print"):
+                self.page.emulate_media(media=medium)
+                with self.subTest(medium=medium, alignment=alignment):
+                    g = simple.evaluate(geometry)
+                    cell = g["cells"][expected_y.get(alignment, 1)][expected_x.get(alignment, 1)]
+                    for actual, wanted in zip(g["box"], [cell["left"], cell["top"], cell["width"], cell["height"]]):
+                        self.assertAlmostEqual(actual, wanted, delta=0.5)
+                    self.assertAlmostEqual(g["frame"][0], native[0], delta=1)
+                    self.assertAlmostEqual(g["frame"][1], native[1], delta=1)
+        self.page.emulate_media(media="screen")
+        # Width = Height above one cell keeps the simple box's largest-square look.
+        for label in ("Width", "Height"):
+            self.page.get_by_label(label, exact=True).fill("2")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        g = simple.evaluate(geometry)
+        self.assertAlmostEqual(g["frame"][0], g["frame"][1], delta=0.5)
+        self.assertGreater(g["frame"][0], native[0] + 10)
+        self.assertAlmostEqual(g["box"][0], g["cells"][1][1]["left"], delta=0.5)
+        # The size cannot exceed the parent, and a smaller span shrinks it.
+        self.page.get_by_label("Width", exact=True).fill("5")
+        self.page.get_by_label("Width", exact=True).dispatch_event("change")
+        self.assertIn("within the container", self.page.locator(".se-status").inner_text())
+        self.page.get_by_label("C. Span", exact=True).fill("1")
+        self.page.get_by_label("C. Span", exact=True).dispatch_event("change")
+        self.assertEqual(simple.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 2})
+        self.assertEqual(simple.get_attribute("data-align"), "bottom-right")
+
+        # Other elements are sized to exactly their cells, including gaps.
+        host.dispatch_event("click")
+        self.add_fancy()
+        feature = self.page.locator(".se-selected")
+        feature.evaluate("el => el.id = 'extent-feature'")
+        feature = self.page.locator("#extent-feature")
+        self.page.get_by_label("Column", exact=True).fill("2")
+        self.page.get_by_label("Column", exact=True).dispatch_event("change")
+        for label, value in (("C. Span", "3"), ("R. Span", "2")):
+            self.page.get_by_label(label, exact=True).fill(value)
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        self.page.get_by_label("Width", exact=True).fill("2")
+        self.page.get_by_label("Width", exact=True).dispatch_event("change")
+        self.page.get_by_label("Height", exact=True).fill("2")
+        self.page.get_by_label("Height", exact=True).dispatch_event("change")
+        self.page.get_by_label("Alignment", exact=True).select_option("right")
+        for medium in ("screen", "print"):
+            self.page.emulate_media(media=medium)
+            g = feature.evaluate(geometry)
+            self.assertAlmostEqual(g["box"][0], g["cells"][0][1]["left"], delta=0.5)
+            self.assertAlmostEqual(g["box"][0] + g["box"][2], g["cells"][0][2]["right"], delta=0.5)
+        self.page.emulate_media(media="screen")
+
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(self.page.locator("#extent-host > .simplebox").get_attribute("data-align"), "bottom-right")
+        self.assertEqual(self.page.locator("#extent-feature").evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 2})
+        self.assertEqual(self.page.locator("#extent-feature").get_attribute("data-align"), "right")
+
+    def test_drawings_keep_natural_size_at_one_cell_and_cover_larger_sizes(self):
+        self.open(Path("index.html"))
+        self.edit()
+        self.page.locator(".page_cutout").first.dispatch_event("click")
+        self.button("Shadowbox").click()
+        self.page.locator(".se-selected").evaluate(
+            "el => { el.id = 'drawing-host'; SheetLayout.setExtent(el, null); el.style.width = '200mm'; el.style.height = '160mm'; }")
+        host = self.page.locator("#drawing-host")
+        for label in ("Columns", "Rows"):
+            self.page.get_by_label(label, exact=True).fill("4")
+            self.page.get_by_label(label, exact=True).dispatch_event("change")
+        mm = 96 / 25.4
+        geometry = """el => {
+            const box = el.getBoundingClientRect(), p = SheetLayout.place(el);
+            return { box: [box.left, box.top, box.width, box.height], place: p,
+                     cells: [0, 1, 2].map(dy => [0, 1, 2].map(dx =>
+                         SheetLayout.area(el.parentElement, { x: p.x + dx, y: p.y + dy, w: 1, h: 1 }))) };
+        }"""
+
+        def fill(*pairs):
+            for label, value in pairs:
+                self.page.get_by_label(label, exact=True).fill(str(value))
+                self.page.get_by_label(label, exact=True).dispatch_event("change")
+
+        # A new shield is one cell in size, showing its normal drawing centred in the cell.
+        self.small_box("Shield box").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'drawing-shield'")
+        shield = self.page.locator("#drawing-shield")
+        self.assertEqual(shield.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 1})
+        g = shield.evaluate(geometry)
+        cell = g["cells"][0][0]
+        self.assertAlmostEqual(g["box"][2], 16.8 * mm, delta=0.5)
+        self.assertAlmostEqual(g["box"][3], 16.8 * mm, delta=0.5)
+        self.assertAlmostEqual(g["box"][0], cell["left"] + (cell["width"] - g["box"][2]) / 2, delta=0.5)
+        # Larger sizes cover exactly those cells, in any of the nine positions inside the span.
+        fill(("C. Span", 3), ("R. Span", 3), ("Width", 2), ("Height", 1))
+        self.assertEqual(shield.evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 1})
+        columns = {"left": 0, "top-left": 0, "bottom-left": 0, "right": 1, "top-right": 1, "bottom-right": 1}
+        rows = {"top": 0, "top-left": 0, "top-right": 0, "bottom": 2, "bottom-left": 2, "bottom-right": 2}
+        for alignment in ("top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"):
+            self.page.emulate_media(media="screen")
+            self.page.get_by_label("Alignment", exact=True).select_option(alignment)
+            for medium in ("screen", "print"):
+                self.page.emulate_media(media=medium)
+                with self.subTest(alignment=alignment, medium=medium):
+                    g = shield.evaluate(geometry)
+                    first, last = g["cells"][0][0], g["cells"][0][2]
+                    if alignment in columns:
+                        left = g["cells"][0][columns[alignment]]["left"]
+                    else:
+                        left = (first["left"] + last["right"]) / 2 - g["box"][2] / 2
+                    row = g["cells"][rows.get(alignment, 1)][0]
+                    self.assertAlmostEqual(g["box"][0], left, delta=0.5)
+                    self.assertAlmostEqual(g["box"][1], row["top"], delta=0.5)
+                    self.assertAlmostEqual(g["box"][2], g["cells"][0][1]["right"] - first["left"], delta=0.5)
+                    self.assertAlmostEqual(g["box"][3], row["height"], delta=0.5)
+        self.page.emulate_media(media="screen")
+
+        # A banner is one cell wide at its normal height, and covers its cells when larger.
+        host.dispatch_event("click")
+        self.button("Banner").click()
+        self.page.locator(".se-selected").evaluate("el => el.id = 'drawing-banner'")
+        banner = self.page.locator("#drawing-banner")
+        fill(("Column", 4), ("Row", 1))
+        g = banner.evaluate(geometry)
+        self.assertAlmostEqual(g["box"][2], g["cells"][0][0]["width"], delta=0.5)
+        self.assertAlmostEqual(g["box"][3], 9 * mm, delta=0.5)
+        fill(("R. Span", 2), ("Height", 2))
+        g = banner.evaluate(geometry)
+        self.assertAlmostEqual(g["box"][1], g["cells"][0][0]["top"], delta=0.5)
+        self.assertAlmostEqual(g["box"][1] + g["box"][3], g["cells"][1][0]["bottom"], delta=0.5)
+
+        # Saved level boxes and name banners without a size keep their drawings and get the same controls.
+        host.evaluate("""el => el.insertAdjacentHTML('beforeend',
+            '<div class="levelbox" id="drawing-level" style="--x: 4; --y: 3; --w: 1; --h: 2"><img src="elements/smallbox_4.png"><div class="level"></div></div>')""")
+        level = self.page.locator("#drawing-level")
+        natural = level.bounding_box()
+        level.dispatch_event("click")
+        self.assertEqual(self.page.get_by_label("Width", exact=True).input_value(), "1")
+        self.page.get_by_label("Alignment", exact=True).select_option("top-left")
+        self.assertEqual(level.evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 1})
+        self.assertAlmostEqual(level.bounding_box()["width"], natural["width"], delta=0.5)
+        self.assertAlmostEqual(level.bounding_box()["height"], natural["height"], delta=0.5)
+        fill(("Height", 2))
+        g = level.evaluate(geometry)
+        self.assertAlmostEqual(g["box"][2], g["cells"][0][0]["width"], delta=0.5)
+        self.assertAlmostEqual(g["box"][3], g["cells"][1][0]["bottom"] - g["cells"][0][0]["top"], delta=0.5)
+        image = level.locator("img").bounding_box()
+        self.assertAlmostEqual(image["height"], g["box"][3], delta=0.5)
+
+        path = self.download()
+        self.page.goto(path.as_uri())
+        self.page.wait_for_selector("#sheet-editor")
+        self.assertEqual(self.page.locator("#drawing-shield").evaluate("el => SheetLayout.extent(el)"), {"width": 2, "height": 1})
+        self.assertEqual(self.page.locator("#drawing-shield").get_attribute("data-align"), "bottom-right")
+        self.assertEqual(self.page.locator("#drawing-banner").evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 2})
+        self.assertEqual(self.page.locator("#drawing-level").evaluate("el => SheetLayout.extent(el)"), {"width": 1, "height": 2})
+
+    def test_stat_alignment_attribute_is_migrated(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8").replace(
+            '<div class="statbox"', '<div class="statbox" data-stat-align="bottom-left"', 1)
+        handle = tempfile.NamedTemporaryFile("w", suffix=".html", prefix="editor-test-", dir=ROOT, delete=False, encoding="utf-8")
+        handle.write(source)
+        handle.close()
+        self.temporary.append(Path(handle.name))
+        self.open(Path(handle.name))
+        stat = self.page.locator(".statbox").first
+        self.assertEqual(stat.get_attribute("data-align"), "bottom-left")
+        self.assertIsNone(stat.get_attribute("data-stat-align"))
 
     def test_legacy_banner_tag_images_become_small_boxes(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8").replace(
@@ -2189,7 +2891,7 @@ class SheetEditorTests(unittest.TestCase):
 
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.add_fancy()
         self.write_feature_text("Preserved attack frame text")
         self.button("Attacks").click()
@@ -2210,8 +2912,9 @@ class SheetEditorTests(unittest.TestCase):
         self.page.goto(path.as_uri())
         self.page.wait_for_selector("#sheet-editor")
         self.assertEqual(self.page.locator(".attack_list").count(), 4)
-        self.assertEqual(self.page.locator(".attack_list").nth(1).locator(":scope > .weapon_line").count(), 2)
-        self.assertEqual(self.page.locator(".attack_list").nth(1).locator(".text_notchedbox").first.text_content(), "Longsword")
+        edited = self.page.locator(".attack_list").filter(has=self.page.locator(".text_notchedbox", has_text="Longsword"))
+        self.assertEqual(edited.count(), 1)
+        self.assertEqual(edited.locator(":scope > .weapon_line").count(), 2)
 
     def test_legacy_attack_rows_become_an_attacks_list(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -2272,7 +2975,7 @@ class SheetEditorTests(unittest.TestCase):
 
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.add_fancy()
         self.write_feature_text("Preserved spell frame text")
         self.button("Prepared spells").click()
@@ -2528,7 +3231,7 @@ class SheetEditorTests(unittest.TestCase):
         self.button("Shadowbox").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'max-uses-stack'")
         shadow = self.page.locator("#max-uses-stack")
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.small_box("Simple box").click()
         self.small_box("Max uses").click()
         self.small_box("Simple box").click()
@@ -2546,12 +3249,15 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.button("Stacked box").click()
         self.page.locator(".se-selected").evaluate("el => el.id = 'label-host'")
         feature = self.page.locator("#label-host")
         self.page.get_by_label("Title", exact=True).fill("")
         self.page.get_by_label("Title", exact=True).press("Tab")
+        own_title = feature.locator(":scope > .boxLabelInside")
+        title_state = "el => [...el.querySelectorAll(':scope > .boxLabelInside')].map(t => [t.textContent.trim(), t.querySelectorAll('hr').length])"
+        initial_title = feature.evaluate(title_state)
         padding = feature.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)")
         self.small_box("Simple box").drag_to(feature, target_position={"x": 5, "y": 5})
         simple = feature.locator(":scope > .simplebox[data-corner='left']")
@@ -2560,16 +3266,18 @@ class SheetEditorTests(unittest.TestCase):
         self.page.get_by_label("Text", exact=True).press("Tab")
         label = simple.locator(":scope > .boxLabelInside")
         self.assertEqual(label.text_content(), "Uses")
-        self.assertEqual(feature.locator(":scope > .boxLabelInside").count(), 0)
+        # The feature keeps its own (empty, lined) title; the label belongs to the simple box.
+        self.assertEqual(feature.evaluate(title_state), initial_title)
         self.assertAlmostEqual(feature.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)"), padding, delta=0.1)
         self.assertAlmostEqual(label.evaluate("el => parseFloat(getComputedStyle(el).top)"), 0, delta=0.1)
         self.button("Select parent").click()
         self.page.get_by_label("Type", exact=True).select_option("textbox_big")
         self.assertEqual(self.page.get_by_label("Title", exact=True).input_value(), "")
-        self.assertAlmostEqual(feature.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)"), 2 * 96 / 25.4, delta=0.1)
+        # The empty lined title gives the big box its titled padding; the simple-box label does not affect it.
+        self.assertAlmostEqual(feature.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)"), 5 * 96 / 25.4, delta=0.1)
         self.page.get_by_label("Title", exact=True).fill("Feature")
         self.page.get_by_label("Title", exact=True).press("Tab")
-        self.assertEqual(feature.locator(":scope > .boxLabelInside").text_content(), "Feature")
+        self.assertEqual(own_title.text_content(), "Feature")
         self.assertEqual(label.text_content(), "Uses")
 
     def test_shields_and_simple_boxes_attach_with_ornate_text_format(self):
@@ -2577,7 +3285,7 @@ class SheetEditorTests(unittest.TestCase):
         self.edit()
         self.page.locator(".page_cutout").first.dispatch_event("click")
         self.button("Shadowbox").click()
-        self.page.get_by_label("Fit content height (no fixed rows)").check()
+        self.free_rows()
         self.page.locator(".se-selected").evaluate("el => el.id = 'attachment-zone'")
         shadow = self.page.locator("#attachment-zone")
         self.button("Banner").click()

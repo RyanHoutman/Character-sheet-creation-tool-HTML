@@ -12,15 +12,13 @@
   const rows = list => Array.from(list.children).filter(row => row.matches("dt"));
   const width = 60 * 96 / 25.4, height = 24 * 96 / 25.4;
   const fitError = "A stat block needs a grid area at least 60 mm wide and 24 mm high.";
-  const alignments = [
-    ["center", "Center"], ["top-left", "Top left"], ["top", "Top"], ["top-right", "Top right"],
-    ["left", "Left"], ["right", "Right"], ["bottom-left", "Bottom left"], ["bottom", "Bottom"],
-    ["bottom-right", "Bottom right"]
-  ];
 
   function fits(zone, value) {
-    const area = window.SheetLayout.area(zone, value);
-    return !!area && area.width + 0.5 >= width && area.height + 0.5 >= height;
+    const layout = window.SheetLayout;
+    const area = layout.area(zone, value);
+    const sizing = layout.sizing(zone);
+    return !!area && (sizing === "columns" || area.width + 0.5 >= width) &&
+      (sizing === "rows" || area.height + 0.5 >= height);
   }
 
   function requiredCells(zone) {
@@ -28,8 +26,8 @@
     const { cols, rows } = layout.size(zone);
     if (!fits(zone, { x: 1, y: 1, w: cols, h: rows })) return null;
     let w = 1, h = 1;
-    while (layout.area(zone, { x: 1, y: 1, w, h: rows }).width + 0.5 < width) w++;
-    while (layout.area(zone, { x: 1, y: 1, w: cols, h }).height + 0.5 < height) h++;
+    while (layout.sizing(zone) !== "columns" && layout.area(zone, { x: 1, y: 1, w, h: rows }).width + 0.5 < width) w++;
+    while (layout.sizing(zone) !== "rows" && layout.area(zone, { x: 1, y: 1, w: cols, h }).height + 0.5 < height) h++;
     return { w, h };
   }
 
@@ -85,6 +83,11 @@
   }
 
   function upgrade(root) {
+    // Stat alignment became the general grid alignment.
+    for (const box of root.querySelectorAll("[data-stat-align]")) {
+      if (!box.hasAttribute("data-align")) box.setAttribute("data-align", box.getAttribute("data-stat-align"));
+      box.removeAttribute("data-stat-align");
+    }
     for (const box of root.querySelectorAll(".statbox:not([data-stat])")) {
       const label = box.querySelector(":scope > .boxLabelInside, :scope > boxlabel-inside")?.textContent.trim() || "Custom stat";
       const entry = stats.find(([, stat]) => stat.toLowerCase() === label.toLowerCase());
@@ -122,6 +125,6 @@
 
   window.SheetStatBlocks = {
     stats, listSelector, name, rows, render, setCustom, upgrade, refresh,
-    fits, requiredCells, fitError, alignments
+    fits, requiredCells, fitError
   };
 })();

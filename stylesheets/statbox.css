@@ -65,19 +65,3 @@
 	justify-self: center;
 	align-self: center;
 }
-
-[data-layout="grid"] > .statbox:is([data-stat-align="left"],[data-stat-align="top-left"],[data-stat-align="bottom-left"]) {
-	justify-self: start;
-}
-
-[data-layout="grid"] > .statbox:is([data-stat-align="right"],[data-stat-align="top-right"],[data-stat-align="bottom-right"]) {
-	justify-self: end;
-}
-
-[data-layout="grid"] > .statbox:is([data-stat-align="top"],[data-stat-align="top-left"],[data-stat-align="top-right"]) {
-	align-self: start;
-}
-
-[data-layout="grid"] > .statbox:is([data-stat-align="bottom"],[data-stat-align="bottom-left"],[data-stat-align="bottom-right"]) {
-	align-self: end;
-}

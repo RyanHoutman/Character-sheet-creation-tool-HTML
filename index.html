@@ -50,6 +50,84 @@
 
 
 
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Fraction based page layout (data-layout containers) -->
+
+
+
+<!-- Page size and print layout -->
+
+
+<!-- General styles -->
+
+
+
+<!-- Player fillable boxes -->
+
+
+
+
+
+
+<!-- Large containers capable of being player fillable or filled with smaller items -->
+
+
+
+
+
+
+<!-- Layout rules for certain specific goal groupings -->
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- Fraction based page layout (data-layout containers) -->
 
 
@@ -188,35 +266,35 @@
 				<!-- STATS AND SKILLS -->
 				<div class="shadowbox" data-layout="stack" style="--cols: 1;">
 
-					<div class="statbox">
+					<div class="statbox" data-stat="strength">
 						<div class="boxLabelInside"><b>Strength</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Strength Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Strength Saving Throw</dt></dl><dl class="skills" data-list-mode="custom">
+							
 							<dt class="skillProf">Athlethics</dt>
 						</dl>
 					</div>
 
-					<div class="statbox">
+					<div class="statbox" data-stat="dexterity">
 						<div class="boxLabelInside"><b>Dexterity</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Dexterity Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Dexterity Saving Throw</dt></dl><dl class="skills" data-list-mode="automatic">
+							
 							<dt class="skillProf">Acrobatics</dt>
 							<dt class="skillProf">Sleight of Hand</dt>
 							<dt class="skillProf">Stealth</dt>
 						</dl>
 					</div>
 
-					<div class="statbox">
+					<div class="statbox" data-stat="constitution">
 						<div class="boxLabelInside"><b>Constitution</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Constitution Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Constitution Saving Throw</dt></dl><dl class="skills" data-list-mode="automatic">
+							
 						</dl>
 					</div>
 
-					<div class="statbox">
+					<div class="statbox" data-stat="intelligence">
 						<div class="boxLabelInside"><b>Intelligence</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Intelligence Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Intelligence Saving Throw</dt></dl><dl class="skills" data-list-mode="automatic">
+							
 							<dt class="skillProf">Arcana</dt>
 							<dt class="skillProf">History</dt>
 							<dt class="skillProf">Investigation</dt>
@@ -225,10 +303,10 @@
 						</dl>
 					</div>
 
-					<div class="statbox">
+					<div class="statbox" data-stat="wisdom">
 						<div class="boxLabelInside"><b>Wisdom</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Wisdom Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Wisdom Saving Throw</dt></dl><dl class="skills" data-list-mode="automatic">
+							
 							<dt class="skillProf">Animal Handling</dt>
 							<dt class="skillProf">Insight</dt>
 							<dt class="skillProf">Medicine</dt>
@@ -237,10 +315,10 @@
 						</dl>
 					</div>
 
-					<div class="statbox">
+					<div class="statbox" data-stat="charisma">
 						<div class="boxLabelInside"><b>Charisma</b></div>
-						<dl class="skills">
-							<dt class="savingThrowProf">Charisma Saving Throw</dt>
+						<dl class="saving_throws" data-list-mode="automatic"><dt class="savingThrowProf">Charisma Saving Throw</dt></dl><dl class="skills" data-list-mode="automatic">
+							
 							<dt class="skillProf">Deception</dt>
 							<dt class="skillProf">Intimidation</dt>
 							<dt class="skillProf">Performance</dt>
@@ -405,14 +483,12 @@
 						<div class="simplebox"><div class="boxLabelOutside">Max uses</div></div>
 					</div>
 
-					<div class="simplebox" style="--x: 2; --y: 3; --w: 1; --h: 1;">
-						<div class="boxLabelInside"><b></b></div>
-					</div>
+					
 
-					<div class="simplebox" style="--x: 3; --y: 3; --w: 1; --h: 1;">
+					
+				<div data-layout="grid" style="--cols: 1; --rows: 1; --x: 2; --y: 3; --w: 2; --h: 1;"><div class="simplebox" style="--x: 1; --y: 1; --w: 1; --h: 1;">
 						<div class="boxLabelInside"><b>Speed</b></div>
-					</div>
-				</div><div class="textbox_big" data-layout="stack" style="--cols: 1;">
+					</div></div></div><div class="textbox_big" data-layout="stack" style="--cols: 1;">
 					<div class="boxLabelInside"><b>Attacks</b><hr></div>
 					<div class="attack_list">
 						<div class="weapon_line_headers">
@@ -638,30 +714,30 @@
 
 
 			<!-- Column 3 -->
-			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 3; --cols: 1;" data-layout="stack">
+			<div class="shadowbox" style="row-gap: 0.5mm; --x: 3; --y: 1; --w: 1; --h: 3; --cols: 1; --rows: 4;" data-layout="grid">
 
 				<div class="boxLabelInside">Class Features</div>
 
 				
 
-				<div class="textbox_stacked_top">
+				<div class="textbox_stacked_top" style="--x: 1; --y: 1; --w: 1; --h: 1;">
 					<div class="boxLabelInside">‎<hr></div>
 					<div class="text">
 					</div>
 				</div>
 
-				<div class="textbox_stacked_middle">
+				<div class="textbox_stacked_middle" style="--x: 1; --y: 2; --w: 1; --h: 1;">
 					<div class="boxLabelInside">‎<hr></div>
 					<div class="text">
 					</div>
 				</div>
 
-				<div class="textbox_stacked_bottom">
+				<div class="textbox_stacked_bottom" style="--x: 1; --y: 3; --w: 1; --h: 1;">
 					<div class="boxLabelInside">‎<hr></div>
 					<div class="text">
 					</div>
 				</div>
-			<div class="textbox_big" data-layout="stack" style="--cols: 1;"><div class="boxLabelInside"><b>Attacks</b><hr></div><div class="attack_list"><div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div><div class="weapon_line"><div class="text_notchedbox"><br></div><div class="text_notchedbox"><br></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div></div></div></div>
+			<div class="textbox_big" data-layout="stack" style="--cols: 1; --x: 1; --y: 4; --w: 1; --h: 1;"><div class="boxLabelInside"><b>Attacks</b><hr></div><div class="attack_list"><div class="weapon_line_headers"><div class="shaded_text">Weapon name</div><div class="shaded_text">Atk bonus</div><div class="shaded_text">Damage/type</div></div><div class="weapon_line"><div class="text_notchedbox"><br></div><div class="text_notchedbox"><br></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div><div class="weapon_line"><div class="text_notchedbox"></div><div class="text_notchedbox"></div><div class="text_notchedbox"></div></div></div></div></div>
 
 
 			
@@ -675,6 +751,8 @@
 
 
 	 
+
+
 
 
 

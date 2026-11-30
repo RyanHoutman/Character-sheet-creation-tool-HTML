@@ -66,18 +66,21 @@
       <section class="se-panel se-options-panel" aria-labelledby="se-selection-heading">
         <h2 id="se-selection-heading">Selected</h2>
         <div class="se-selection">Click a block or container to select it.</div>
+        <p class="se-overflow-warning" role="status" aria-live="polite" hidden></p>
         <div class="se-layout"></div>
         <div class="se-inventory" hidden></div>
       </section>
       <section class="se-panel se-add-panel" aria-labelledby="se-add-heading">
         <h2 id="se-add-heading">Add</h2><div class="se-palette"></div>
-        <p>New blocks go into the selected container (or the selected block's container). Drag a palette entry or the selected block's blue handle onto the page; drag the blue edges to resize.</p>
+        <p>New blocks go into the selected container (or the selected block's container). Drag a palette entry or the selected block's blue handle onto the page. Blue edge halves resize the element; green halves resize its span.</p>
       </section>
     </div>
     <button class="se-handle" draggable="true" hidden aria-label="Drag selected block">Drag block</button>
     <div class="se-marker" hidden></div>
     <div class="se-preview" hidden></div>
-    ${["n", "e", "s", "w"].map(edge => `<div class="se-edge se-edge-${edge}" data-edge="${edge}" hidden></div>`).join("")}`;
+    ${["n", "e", "s", "w"].map(edge => ["size", "span"].map(kind =>
+      `<div class="se-edge ${kind === "span" ? `se-edge-${edge} se-span-edge` : `se-size-edge-${edge}`}" data-edge="${edge}" data-kind="${kind}" title="Resize ${kind}" aria-label="Resize ${kind} ${edge}" hidden></div>`
+    ).join("")).join("")}`;
   document.body.appendChild(ui);
   document.body.classList.add("se-ready");
   const status = ui.querySelector(".se-status");
@@ -167,6 +170,7 @@
     }
   }
   statBlocks.upgrade(document);
+  layout.syncGaps(document);
   let saved = JSON.stringify(snapshot());
   const dirty = () => JSON.stringify(snapshot()) !== saved;
 
@@ -271,6 +275,7 @@
     try {
       action();
       statBlocks.refresh(document);
+      layout.syncGaps(document);
     } catch (error) {
       restore(before, selected);
       throw error;
@@ -347,6 +352,7 @@
     if (selected && !selected.isConnected) select(null);
     controls();
     showLayout();
+    scheduleLayoutWarnings();
   }
 
   function positionHandle() {
@@ -354,22 +360,29 @@
     const movable = editing && !!container(selected) && !isMaxUses(selected) && !resize;
     handle.hidden = !movable && !nested;
     edges.forEach(edge => {
-      const stack = layout.mode(container(selected) || document.body) === "stack";
-      edge.hidden = !movable || (selected.matches(".statbox") && stack) || (stack && edge.dataset.edge !== "e");
+      const parent = container(selected) || document.body;
+      const stack = layout.mode(parent) === "stack";
+      const autoSize = layout.sizing(parent) === (["e", "w"].includes(edge.dataset.edge) ? "columns" : "rows");
+      edge.hidden = !movable || (selected.matches(".statbox") && stack) || (stack && edge.dataset.edge !== "e") ||
+        (edge.dataset.kind === "size" && (stack || autoSize || selected.matches(layout.fixedSize)));
     });
     if (!movable && !nested) return;
     const rect = selected.getBoundingClientRect();
     handle.style.left = `${Math.max(0, rect.left)}px`;
     handle.style.top = `${Math.max(58, rect.top - 27)}px`;
     const parent = container(selected);
-    const edgeRect = selected.matches(".statbox") && parent && layout.mode(parent) === "grid"
+    const edgeRect = parent && layout.mode(parent) === "grid"
       ? layout.area(parent, layout.place(selected)) || rect : rect;
     for (const edge of edges) {
       const vertical = ["e", "w"].includes(edge.dataset.edge);
-      edge.style.left = `${edge.dataset.edge === "e" ? edgeRect.right - 4 : edgeRect.left - (vertical ? 4 : 0)}px`;
-      edge.style.top = `${edge.dataset.edge === "s" ? edgeRect.bottom - 4 : edgeRect.top - (vertical ? 0 : 4)}px`;
-      edge.style.width = vertical ? "8px" : `${edgeRect.width}px`;
-      edge.style.height = vertical ? `${edgeRect.height}px` : "8px";
+      const split = layout.mode(parent || document.body) === "grid" && !selected.matches(layout.fixedSize) &&
+        layout.sizing(parent) !== (vertical ? "columns" : "rows");
+      const secondHalfKind = ["n", "w"].includes(edge.dataset.edge) ? "size" : "span";
+      const offset = split && edge.dataset.kind === secondHalfKind ? 0.5 : 0;
+      edge.style.left = `${vertical ? (edge.dataset.edge === "e" ? edgeRect.right - 4 : edgeRect.left - 4) : edgeRect.left + edgeRect.width * offset}px`;
+      edge.style.top = `${vertical ? edgeRect.top + edgeRect.height * offset : (edge.dataset.edge === "s" ? edgeRect.bottom - 4 : edgeRect.top - 4)}px`;
+      edge.style.width = vertical ? "8px" : `${edgeRect.width / (split ? 2 : 1)}px`;
+      edge.style.height = vertical ? `${edgeRect.height / (split ? 2 : 1)}px` : "8px";
     }
   }
 
@@ -422,12 +435,18 @@
       const previous = block.parentElement === zone ? layout.place(block) : minimum;
       return { w: Math.max(minimum.w, previous.w), h: Math.max(minimum.h, previous.h) };
     }
-    if (!block.isConnected) return { w: 1, h: layout.mode(zone) === "grid" ? rows : 1 };
+    // New blocks start in a single cell; moving within the same grid keeps the span.
+    if (!block.isConnected) return { w: 1, h: 1 };
+    if (block.parentElement === zone && layout.mode(zone) === "grid") {
+      const { w, h } = layout.place(block);
+      return { w: Math.min(w, cols), h: Math.min(h, rows) };
+    }
     const xs = layout.lines(zone, "x");
     const ys = layout.lines(zone, "y");
     const rect = block.getBoundingClientRect();
-    const w = Math.round(rect.width / ((xs[xs.length - 1] - xs[0]) / cols)) || 1;
-    const h = layout.mode(zone) === "grid" ? Math.round(rect.height / ((ys[ys.length - 1] - ys[0]) / rows)) || 1 : 1;
+    const w = layout.sizing(zone) === "columns" ? 1 : Math.round(rect.width / ((xs[xs.length - 1] - xs[0]) / cols)) || 1;
+    const h = layout.mode(zone) === "grid" && layout.sizing(zone) !== "rows" ?
+      Math.round(rect.height / ((ys[ys.length - 1] - ys[0]) / rows)) || 1 : 1;
     return { w: Math.max(1, Math.min(cols, w)), h: Math.max(1, Math.min(rows, h)) };
   }
 
@@ -460,7 +479,11 @@
       if (!fitsPlace(block, zone, spot, except)) throw new Error(stat ? statBlocks.fitError : "That place overlaps another block.");
       zone.appendChild(block);
       layout.setPlace(block, zone, spot);
-      if (stat && !block.hasAttribute("data-stat-align")) block.setAttribute("data-stat-align", "center");
+      // Initial placement: centred, and a single cell in size unless it is a stat block's fixed drawing.
+      if (!oldParent) {
+        block.setAttribute("data-align", "center");
+        if (!block.matches(layout.fixedSize)) layout.setExtent(block, { width: 1, height: 1 });
+      }
     } else {
       if (target.before === block) return;
       zone.insertBefore(block, target.before || null);
@@ -530,26 +553,6 @@
         custom.addEventListener("change", () => guarded(() => change(() => {
           box.setAttribute("data-stat-name", custom.value.trim());
           setLabelText(boxLabel(box) || createBoxLabel(box), statBlocks.name(box));
-        })));
-      }
-      if (layout.mode(container(box) || document.body) === "grid") {
-        const alignmentLabel = document.createElement("label");
-        alignmentLabel.append("Alignment");
-        const alignment = document.createElement("select");
-        alignment.setAttribute("aria-label", "Alignment");
-        for (const [value, text] of statBlocks.alignments) {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = text;
-          alignment.appendChild(option);
-        }
-        alignment.value = box.getAttribute("data-stat-align") || "center";
-        alignmentLabel.appendChild(alignment);
-        layoutPanel.appendChild(alignmentLabel);
-        alignment.addEventListener("change", () => guarded(() => change(() => {
-          if (!statBlocks.alignments.some(([value]) => value === alignment.value)) throw new Error("Choose a valid alignment.");
-          if (!statBlocks.fits(container(box), layout.place(box))) throw new Error(statBlocks.fitError);
-          box.setAttribute("data-stat-align", alignment.value);
         })));
       }
     }
@@ -756,41 +759,113 @@
       const row = document.createElement("div");
       row.className = "se-fields";
       const inputs = {};
-      const names = grid ? [["x", "Column", cols], ["w", "Width", cols], ["y", "Row", rows], ["h", "Height", rows]] : [["w", "Width", cols]];
+      const labels = {};
+      const names = grid
+        ? [["x", "Column", cols], ["w", "C. Span", cols], ["y", "Row", rows], ["h", "R. Span", rows]]
+        : [["w", "C. Span", cols]];
       const stat = selected.matches(".statbox");
-      const placement = stat ? (grid ? names.map(([key, text, max]) =>
-        [key, key === "w" ? "Column span" : key === "h" ? "Row span" : text, max]) : []) : names;
+      const placement = stat && !grid ? [] : names;
       for (const [key, text, max] of placement) {
         const [label, input] = field(text, value[key], max);
         inputs[key] = input;
+        labels[key] = label;
         row.appendChild(label);
         input.addEventListener("change", () => guarded(() => change(() => {
-          const next = { ...value, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)])) };
+          let next = { ...value, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)])) };
+          const size = grid && !selected.matches(layout.fixedSize) ? layout.extent(selected) : null;
+          if (grid && (key === "w" || key === "h") && next[key] > value[key]) {
+            next = layout.expand(parent, value, next.w, next.h, [selected]);
+          }
+          if (!next) throw new Error("That span would leave the container or overlap another block.");
           if (!Object.values(next).every(Number.isInteger) || !layout.fits(parent, next, [selected])) {
             throw new Error("That place is outside the container or overlaps another block.");
           }
           if (!fitsPlace(selected, parent, next, [selected])) throw new Error(statBlocks.fitError);
           layout.setPlace(selected, parent, next);
+          if (size) layout.setExtent(selected, size);
           reconcile(parent);
         })));
       }
       if (placement.length) layoutPanel.appendChild(row);
+      if (grid) {
+        const fixed = selected.matches(layout.fixedSize);
+        if (!fixed) {
+          // Column, C. Span, Width on the first line; Row, R. Span, Height below.
+          row.classList.add("se-fields-3");
+          const extent = layout.extent(selected);
+          const autoDimension = layout.sizing(parent) === "rows" ? "height" :
+            layout.sizing(parent) === "columns" ? "width" : null;
+          const sizeInputs = {};
+          for (const [key, text, max, after] of [["width", "Width", cols, "w"], ["height", "Height", rows, "h"]]) {
+            const [label, input] = field(text, extent[key], max);
+            if (key === autoDimension) {
+              input.disabled = true;
+              input.value = "";
+              input.placeholder = "Auto";
+              input.title = "Automatically sized from content in this layout mode.";
+            }
+            sizeInputs[key] = input;
+            labels[after].after(label);
+            input.addEventListener("change", () => guarded(() => change(() => {
+              const next = {
+                width: autoDimension === "width" ? extent.width : Number(sizeInputs.width.value),
+                height: autoDimension === "height" ? extent.height : Number(sizeInputs.height.value)
+              };
+              if (!Number.isInteger(next.width) || !Number.isInteger(next.height) ||
+                  next.width < 1 || next.height < 1 || next.width > cols || next.height > rows) {
+                throw new Error(`The size must be whole cells within the container (at most ${cols} × ${rows}).`);
+              }
+              const span = layout.expand(parent, value, Math.max(value.w, next.width), Math.max(value.h, next.height), [selected]);
+              if (!span) throw new Error("That size would leave the container or cover another block.");
+              layout.setPlace(selected, parent, span);
+              layout.setExtent(selected, next);
+              if (!selected.hasAttribute("data-align")) selected.setAttribute("data-align", "center");
+            })));
+          }
+        }
+        const alignmentLabel = document.createElement("label");
+        alignmentLabel.append("Alignment");
+        const alignment = document.createElement("select");
+        alignment.setAttribute("aria-label", "Alignment");
+        for (const [optionValue, text] of layout.alignments) {
+          const option = document.createElement("option");
+          option.value = optionValue;
+          option.textContent = text;
+          alignment.appendChild(option);
+        }
+        alignment.value = selected.getAttribute("data-align") || "center";
+        alignmentLabel.appendChild(alignment);
+        layoutPanel.appendChild(alignmentLabel);
+        alignment.addEventListener("change", () => guarded(() => change(() => {
+          if (!layout.alignments.some(([option]) => option === alignment.value)) throw new Error("Choose a valid alignment.");
+          if (stat && !statBlocks.fits(parent, layout.place(selected))) throw new Error(statBlocks.fitError);
+          // Without an explicit size a block fills its span (drawings show their normal 1x1 size); keep that look.
+          if (!fixed && !layout.sized(selected)) layout.setExtent(selected, layout.extent(selected));
+          selected.setAttribute("data-align", alignment.value);
+        })));
+      }
     }
     if (layout.isContainer(selected)) {
       const { cols, rows } = layout.size(selected);
-      const fit = layout.mode(selected) === "stack";
       const heading = document.createElement("h2");
       heading.textContent = "Divisions of this container";
       const row = document.createElement("div");
       row.className = "se-fields";
       const [colLabel, colInput] = field("Columns", cols, 24);
       const [rowLabel, rowInput] = field("Rows", rows, 48);
-      rowInput.disabled = fit;
-      const fitLabel = document.createElement("label");
-      const fitInput = document.createElement("input");
-      fitInput.type = "checkbox";
-      fitInput.checked = fit;
-      fitLabel.append(fitInput, " Fit content height (no fixed rows)");
+      rowInput.disabled = layout.mode(selected) === "stack";
+      const modeLabel = document.createElement("label");
+      modeLabel.append("Layout mode");
+      const modeInput = document.createElement("select");
+      modeInput.setAttribute("aria-label", "Layout mode");
+      for (const [value, text] of [["fixed", "Fixed grid"], ["rows", "Free rows"], ["columns", "Free columns"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        modeInput.appendChild(option);
+      }
+      modeInput.value = layout.sizing(selected) || "";
+      modeLabel.appendChild(modeInput);
       row.append(colLabel, rowLabel);
       const apply = () => guarded(() => change(() => {
         const nextCols = Number(colInput.value);
@@ -798,18 +873,20 @@
         if (!Number.isInteger(nextCols) || nextCols < 1 || nextCols > 24 || !Number.isInteger(nextRows) || nextRows < 1 || nextRows > 48) {
           throw new Error("Use 1 to 24 columns and 1 to 48 rows.");
         }
-        layout.rescale(selected, nextCols, fit ? 1 : nextRows);
+        layout.rescale(selected, nextCols, nextRows);
         reconcile(selected);
       }));
       colInput.addEventListener("change", apply);
       rowInput.addEventListener("change", apply);
-      fitInput.addEventListener("change", () => guarded(() => change(() => {
-        if (fitInput.checked) layout.toStack(selected);
-        else layout.toGrid(selected);
+      modeInput.addEventListener("change", () => guarded(() => change(() => {
+        layout.setSizing(selected, modeInput.value);
         reconcile(selected);
       })));
-      layoutPanel.append(heading, row);
-      if (!isRoot(selected)) layoutPanel.appendChild(fitLabel);
+      const note = document.createElement("p");
+      note.textContent = layout.mode(selected) === "stack" ?
+        "Legacy fit-content layout. Choose a mode to convert its current child positions into editable grid cells." :
+        "Free tracks take the space their content needs; overflow goes below or to the right. Placement stays fixed.";
+      layoutPanel.append(heading, modeLabel, row, note);
     }
   }
 
@@ -820,13 +897,36 @@
     event.preventDefault();
     finishText();
     edge.setPointerCapture(event.pointerId);
-    resize = { edge: edge.dataset.edge, parent, start: layout.place(selected), value: layout.place(selected) };
+    const axis = ["e", "w"].includes(edge.dataset.edge) ? "x" : "y";
+    resize = {
+      edge: edge.dataset.edge, kind: edge.dataset.kind, parent,
+      start: layout.place(selected), value: layout.place(selected),
+      size: layout.extent(selected), startSize: layout.extent(selected),
+      pointer: axis === "x" ? event.clientX : event.clientY,
+      valid: true
+    };
     positionHandle();
     showPreview();
   }));
   ui.addEventListener("pointermove", event => {
     if (!resize) return;
-    const { edge, parent, start } = resize;
+    const { edge, kind, parent, start, startSize } = resize;
+    if (kind === "size") {
+      const horizontal = edge === "e" || edge === "w";
+      const lines = layout.lines(parent, horizontal ? "x" : "y");
+      const step = (lines[lines.length - 1] - lines[0]) / (lines.length - 1);
+      const delta = Math.round(((horizontal ? event.clientX : event.clientY) - resize.pointer) / step) *
+        (edge === "w" || edge === "n" ? -1 : 1);
+      const size = { ...startSize };
+      size[horizontal ? "width" : "height"] += delta;
+      const span = size.width > 0 && size.height > 0 ?
+        layout.expand(parent, start, Math.max(start.w, size.width), Math.max(start.h, size.height), [selected]) : null;
+      resize.size = size;
+      resize.value = span || { ...start, w: Math.max(start.w, size.width), h: Math.max(start.h, size.height) };
+      resize.valid = !!span;
+      showPreview();
+      return;
+    }
     const value = { ...start };
     if (edge === "e" || edge === "w") {
       const line = layout.nearest(layout.lines(parent, "x"), event.clientX);
@@ -838,37 +938,62 @@
       else { value.y = line + 1; value.h = start.y + start.h - value.y; }
     }
     resize.value = value;
+    resize.valid = fitsPlace(selected, parent, value, [selected]);
     showPreview();
   });
   ui.addEventListener("pointerup", () => {
     if (!resize) return;
-    const { parent, value, start } = resize;
+    const { parent, value, start, kind, size, startSize, valid } = resize;
     resize = null;
     preview.hidden = true;
+    preview.classList.remove("se-span-preview");
     guarded(() => {
-      if (["x", "y", "w", "h"].every(key => value[key] === start[key])) return;
-      if (!layout.fits(parent, value, [selected])) throw new Error("That size would leave the container or cover another block.");
+      if (["x", "y", "w", "h"].every(key => value[key] === start[key]) &&
+          (kind !== "size" || (size.width === startSize.width && size.height === startSize.height))) return;
+      if (!valid || !layout.fits(parent, value, [selected])) throw new Error("That size would leave the container or cover another block.");
       if (!fitsPlace(selected, parent, value, [selected])) throw new Error(statBlocks.fitError);
       change(() => {
         layout.setPlace(selected, parent, value);
+        if (layout.mode(parent) === "grid" && !selected.matches(layout.fixedSize)) {
+          layout.setExtent(selected, kind === "size" ? size : startSize);
+        }
         reconcile(parent);
       });
     });
     positionHandle();
   });
+  ui.addEventListener("pointercancel", () => {
+    if (!resize) return;
+    resize = null;
+    preview.hidden = true;
+    preview.classList.remove("se-span-preview");
+    positionHandle();
+  });
 
   function showPreview() {
-    const { parent, value } = resize;
+    const { parent, value, kind, size } = resize;
     const xs = layout.lines(parent, "x");
     const ys = layout.lines(parent, "y");
     const rect = selected.getBoundingClientRect();
-    const valid = fitsPlace(selected, parent, value, [selected]);
+    const valid = resize.valid && fitsPlace(selected, parent, value, [selected]);
     const left = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1))];
     const right = xs[Math.max(0, Math.min(xs.length - 1, value.x - 1 + value.w))];
     const grid = layout.mode(parent) === "grid";
     const top = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1))] : rect.top;
     const bottom = grid ? ys[Math.max(0, Math.min(ys.length - 1, value.y - 1 + value.h))] : rect.bottom;
-    const area = grid && selected.matches(".statbox") && valid ? layout.area(parent, value) : null;
+    let area = grid && valid ? layout.area(parent, value) : null;
+    if (area && kind === "size") {
+      const style = getComputedStyle(parent);
+      const gapX = parseFloat(style.columnGap) || 0, gapY = parseFloat(style.rowGap) || 0;
+      const width = layout.sizing(parent) === "columns" ? rect.width : (area.width + gapX) * size.width / value.w - gapX;
+      const height = layout.sizing(parent) === "rows" ? rect.height : (area.height + gapY) * size.height / value.h - gapY;
+      const alignment = selected.getAttribute("data-align") || "center";
+      area = {
+        left: area.left + (area.width - width) * (alignment.includes("left") ? 0 : alignment.includes("right") ? 1 : 0.5),
+        top: area.top + (area.height - height) * (alignment.includes("top") ? 0 : alignment.includes("bottom") ? 1 : 0.5),
+        width, height
+      };
+    }
     Object.assign(preview.style, area ? {
       left: `${area.left}px`, top: `${area.top}px`, width: `${area.width}px`, height: `${area.height}px`
     } : {
@@ -876,7 +1001,9 @@
       width: `${Math.abs(right - left)}px`, height: `${Math.abs(bottom - top)}px`
     });
     preview.classList.toggle("se-invalid", !valid);
-    preview.textContent = grid ? `${value.w} × ${value.h}` : `${value.w} / ${layout.size(parent).cols}`;
+    preview.classList.toggle("se-span-preview", kind === "span");
+    const dimensions = kind === "size" ? `${size.width} × ${size.height}` : `${value.w} × ${value.h}`;
+    preview.textContent = grid ? dimensions : `${value.w} / ${layout.size(parent).cols}`;
     preview.hidden = false;
   }
 
@@ -1070,7 +1197,7 @@
         const fits = layout.fits(zone, spot, block ? [block] : []) && statBlocks.fits(zone, spot);
         return { zone, cell, size: want, spot: fits ? spot : null };
       }
-      const want = block ? cellsFor(block, zone) : { w: 1, h: layout.size(zone).rows };
+      const want = block ? cellsFor(block, zone) : { w: 1, h: 1 };
       const cell = layout.cellAt(zone, event.clientX, event.clientY);
       const spot = spotAt(zone, cell, want, block ? [block] : []);
       return { zone, cell, size: want, spot };
@@ -1613,7 +1740,6 @@
             if (!spot) throw new Error("There is no free cell for a copy. Make room or add divisions first.");
             parent.appendChild(copy);
             layout.setPlace(copy, parent, spot);
-            if (stat && !copy.hasAttribute("data-stat-align")) copy.setAttribute("data-stat-align", "center");
           } else {
             parent.insertBefore(copy, selected.nextElementSibling);
             layout.setPlace(copy, parent, value);
@@ -1646,6 +1772,59 @@
   });
   window.addEventListener("scroll", positionHandle, true);
   window.addEventListener("resize", positionHandle);
+  const observedLayout = new Set();
+  let warningFrame = null;
+  const layoutObserver = new ResizeObserver(scheduleLayoutWarnings);
+
+  function scheduleLayoutWarnings() {
+    if (warningFrame !== null) return;
+    warningFrame = requestAnimationFrame(updateLayoutWarnings);
+  }
+
+  function updateLayoutWarnings() {
+    warningFrame = null;
+    const containers = Array.from(document.querySelectorAll('.page [data-track-sizing]'));
+    const targets = new Set(containers.flatMap(zone => [zone, ...layout.items(zone)]));
+    for (const target of observedLayout) {
+      if (!targets.has(target)) { layoutObserver.unobserve(target); observedLayout.delete(target); }
+    }
+    for (const target of targets) {
+      if (!observedLayout.has(target)) { layoutObserver.observe(target); observedLayout.add(target); }
+    }
+    document.querySelectorAll("[data-se-overflow]").forEach(zone => {
+      if (!containers.includes(zone)) zone.removeAttribute("data-se-overflow");
+    });
+    let count = 0;
+    for (const zone of containers) {
+      const overflow = zone.scrollWidth > zone.clientWidth + 1 || zone.scrollHeight > zone.clientHeight + 1 ||
+        layout.items(zone).some(child => {
+          const area = layout.area(zone, layout.place(child));
+          if (!area) return false;
+          const rect = child.getBoundingClientRect();
+          return rect.left < area.left - 1 || rect.top < area.top - 1 ||
+            Math.max(rect.right, rect.left + child.clientLeft + child.scrollWidth) > area.right + 1 ||
+            Math.max(rect.bottom, rect.top + child.clientTop + child.scrollHeight) > area.bottom + 1;
+        });
+      zone.toggleAttribute("data-se-overflow", overflow);
+      if (overflow) count++;
+    }
+    const warning = ui.querySelector(".se-overflow-warning");
+    warning.hidden = !editing || !count;
+    warning.textContent = count ? `Content overflows ${count} container(s). Increase their space or reduce content; overflow remains visible.` : "";
+    positionHandle();
+  }
+
+  new MutationObserver(records => {
+    if (records.some(record => {
+      const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+      return target?.closest(".page") || Array.from(record.addedNodes).some(node => node.matches?.(".page"));
+    })) scheduleLayoutWarnings();
+  }).observe(document.body, {
+    subtree: true, childList: true, characterData: true,
+    attributes: true, attributeFilter: ["style", "data-layout", "data-track-sizing"]
+  });
+  document.addEventListener("load", scheduleLayoutWarnings, true);
+  document.fonts.ready.then(scheduleLayoutWarnings);
   window.addEventListener("beforeunload", event => {
     finishText();
     if (dirty()) { event.preventDefault(); event.returnValue = ""; }
