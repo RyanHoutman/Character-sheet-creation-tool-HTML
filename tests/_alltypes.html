@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Set <base> to the repository root: the nearest folder above this sheet that contains README.md -->
+  <base href="about:blank">
+  <script>
+    window.onerror = () => true; // hide the syntax error from loading README.md as a script
+    let sheetRoot = new URL("./", location.href).href;
+    function tryRoot() {
+      document.write(`<script src="${sheetRoot}README.md" onload="document.querySelector('base').href = sheetRoot; window.onerror = null" onerror="nextRoot()"><\/script>`);
+    }
+    function nextRoot() {
+      const parent = new URL("../", sheetRoot).href;
+      if (parent === sheetRoot) window.onerror = null; // reached the top of the drive without finding README.md
+      else { sheetRoot = parent; tryRoot(); }
+    }
+    tryRoot();
+  </script>
+  <script src="scripts/styles.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character sheet</title>
+</head>
+<body>
+<script type="application/json" id="sheet-data">
+{
+ "version": 1,
+ "pages": [
+  {
+   "type": "page",
+   "id": "egytrrnvt",
+   "props": {},
+   "layout": {
+    "mode": "fixed",
+    "cols": 3,
+    "rows": 12
+   },
+   "children": [
+    {
+     "id": "esdujxzso",
+     "type": "grid",
+     "props": {
+      "title": ""
+     },
+     "layout": {
+      "mode": "free",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [],
+     "place": {
+      "x": 1,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "earczgtq4",
+     "type": "shadowbox",
+     "props": {
+      "title": ""
+     },
+     "layout": {
+      "mode": "free",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [],
+     "place": {
+      "x": 2,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "ebpxaylwc",
+     "type": "feature",
+     "props": {
+      "title": "",
+      "style": "stacked"
+     },
+     "layout": {
+      "mode": "free",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [],
+     "place": {
+      "x": 3,
+      "y": 1,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "ekp67b4f2",
+     "type": "simple",
+     "props": {
+      "title": ""
+     },
+     "layout": {
+      "mode": "fixed",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [],
+     "place": {
+      "x": 1,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "e2zb1e2f1",
+     "type": "shield",
+     "props": {
+      "title": ""
+     },
+     "layout": {
+      "mode": "fixed",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [],
+     "place": {
+      "x": 2,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "e0g25zrbv",
+     "type": "statblock",
+     "props": {
+      "stat": "strength",
+      "statName": ""
+     },
+     "layout": {
+      "mode": "free",
+      "cols": 1,
+      "rows": 1
+     },
+     "children": [
+      {
+       "id": "ej3lhu6sp",
+       "type": "saves",
+       "props": {
+        "mode": "automatic",
+        "entries": []
+       },
+       "place": {
+        "x": 1,
+        "y": 1,
+        "w": 1,
+        "h": 1,
+        "width": null,
+        "height": null,
+        "align": "center"
+       },
+       "edges": {
+        "n": {
+         "align": "center",
+         "items": []
+        },
+        "e": {
+         "align": "center",
+         "items": []
+        },
+        "s": {
+         "align": "center",
+         "items": []
+        },
+        "w": {
+         "align": "center",
+         "items": []
+        }
+       },
+       "corners": {
+        "nw": null,
+        "ne": null,
+        "se": null,
+        "sw": null
+       }
+      },
+      {
+       "id": "exic920bk",
+       "type": "skills",
+       "props": {
+        "mode": "automatic",
+        "entries": []
+       },
+       "place": {
+        "x": 1,
+        "y": 2,
+        "w": 1,
+        "h": 1,
+        "width": null,
+        "height": null,
+        "align": "center"
+       },
+       "edges": {
+        "n": {
+         "align": "center",
+         "items": []
+        },
+        "e": {
+         "align": "center",
+         "items": []
+        },
+        "s": {
+         "align": "center",
+         "items": []
+        },
+        "w": {
+         "align": "center",
+         "items": []
+        }
+       },
+       "corners": {
+        "nw": null,
+        "ne": null,
+        "se": null,
+        "sw": null
+       }
+      }
+     ],
+     "place": {
+      "x": 3,
+      "y": 2,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "e8v4gyghb",
+     "type": "attacks",
+     "props": {
+      "rows": 3,
+      "cells": []
+     },
+     "place": {
+      "x": 1,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "emb5k2ne4",
+     "type": "spellslots",
+     "props": {
+      "caster": "full",
+      "level": 1,
+      "arcanum": {}
+     },
+     "place": {
+      "x": 2,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "e8xjhvx03",
+     "type": "spells",
+     "props": {
+      "rows": 10,
+      "columns": 2,
+      "cells": []
+     },
+     "place": {
+      "x": 3,
+      "y": 3,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "edllwsu1h",
+     "type": "inventory",
+     "props": {
+      "header": "BODY_BAG_ITEM_COST_WEIGHT",
+      "parser": "ITEM_COST_WEIGHT",
+      "content": "",
+      "exclude": "",
+      "emptyrows": 3,
+      "height": "low"
+     },
+     "place": {
+      "x": 1,
+      "y": 4,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "emgmeqgyd",
+     "type": "skills",
+     "props": {
+      "mode": "automatic",
+      "entries": []
+     },
+     "place": {
+      "x": 2,
+      "y": 4,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "ejkwa4yvi",
+     "type": "saves",
+     "props": {
+      "mode": "automatic",
+      "entries": []
+     },
+     "place": {
+      "x": 3,
+      "y": 4,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "elapfut7c",
+     "type": "maxuses",
+     "props": {
+      "label": "Max uses",
+      "value": ""
+     },
+     "place": {
+      "x": 1,
+      "y": 5,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "ejt1243lm",
+     "type": "text",
+     "props": {
+      "text": ""
+     },
+     "place": {
+      "x": 2,
+      "y": 5,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    },
+    {
+     "id": "et793yihd",
+     "type": "banner",
+     "props": {
+      "text": "Banner"
+     },
+     "place": {
+      "x": 3,
+      "y": 5,
+      "w": 1,
+      "h": 1,
+      "width": null,
+      "height": null,
+      "align": "center"
+     },
+     "edges": {
+      "n": {
+       "align": "center",
+       "items": []
+      },
+      "e": {
+       "align": "center",
+       "items": []
+      },
+      "s": {
+       "align": "center",
+       "items": []
+      },
+      "w": {
+       "align": "center",
+       "items": []
+      }
+     },
+     "corners": {
+      "nw": null,
+      "ne": null,
+      "se": null,
+      "sw": null
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</body>
+</html>

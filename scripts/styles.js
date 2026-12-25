@@ -1,4 +1,3 @@
-var sheetAuthoredStyles = new Set(document.head.querySelectorAll('link[rel="stylesheet"]'));
 document.head.insertAdjacentHTML("beforeend", `
 <!-- Page size and print layout -->
 <link rel="stylesheet" href="A4.css"/>
@@ -35,24 +34,21 @@ document.head.insertAdjacentHTML("beforeend", `
 <link rel="stylesheet" href="stylesheets/profiency_checkbox.css"/>
 <link rel="stylesheet" href="stylesheets/companion.css"/>
 
-<!-- Fraction based page layout (data-layout containers) -->
-<link rel="stylesheet" href="stylesheets/layout.css"/>
-<link rel="stylesheet" href="stylesheets/sheet_editor.css"/>
+<!-- Sheet elements and editor chrome -->
+<link rel="stylesheet" href="stylesheets/elements.css"/>
+<link rel="stylesheet" href="stylesheets/editor.css"/>
 `);
-
-// Remember injected links so saving does not turn them into duplicate authored styles.
-Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).filter(link =>
-  !sheetAuthoredStyles.has(link)
-).forEach(link => link.setAttribute("data-sheet-runtime", ""));
 
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    for (const file of ["inventory_sections.js", "inventory_catalog.js", "spell_slots.js", "stat_blocks.js", "sheet_layout.js", "sheet_editor_templates.js", "sheet_editor.js"]) {
+    if (!document.getElementById("sheet-data")) throw new Error("This page has no #sheet-data block");
+    const editorFiles = ["editor/registry.js", "editor/model.js", "editor/placement.js", "editor/content.js", "editor/render.js",
+      "editor/editor.js", "editor/editor_sidebar.js", "editor/editor_drag.js", "editor/boot.js"];
+    for (const file of ["inventory_sections.js", "inventory_catalog.js", "spell_slots.js", "stat_blocks.js", ...editorFiles]) {
       if (file === "inventory_sections.js" && window.SheetInventory) continue;
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
         script.src = `scripts/${file}`;
-        script.dataset.sheetRuntime = "";
         script.onload = resolve;
         script.onerror = () => reject(new Error(`Could not load scripts/${file}`));
         document.head.appendChild(script);
@@ -62,7 +58,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("Sheet editor failed to load:", error);
     const notice = document.createElement("aside");
     notice.textContent = `Sheet editor failed to load: ${error.message}. Check the repository assets and reload.`;
-    notice.dataset.sheetRuntime = "";
     notice.style.cssText = "position:fixed;top:0;left:0;background:white;color:#a00;z-index:10000";
     document.body.appendChild(notice);
   }

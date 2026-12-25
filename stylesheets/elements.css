@@ -1,0 +1,118 @@
+/* Elements rendered from the JSON sheet model (scripts/editor/render.js). Drawings reuse the images in elements/. */
+
+.el-sheet .page { padding: 0; }
+.el-page { height: calc(297mm - 6mm); display: flex; flex-direction: column; }
+.el-page > .el-body { height: 100%; }
+
+.el { position: relative; box-sizing: border-box; min-width: 0; --mm: 1mm; }
+.el-inner { position: relative; box-sizing: border-box; display: flex; flex-direction: column; height: 100%; padding: var(--pad, 0); }
+
+/* Container grids: equal columns; fixed grids also have equal rows, free rows size to their content. */
+.el-body { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1mm; }
+.el-body.el-fixed { grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); flex: 1; min-height: 0; }
+.el-body.el-free { grid-auto-rows: auto; align-content: start; }
+/* A fixed grid in a free row has no height of its own; give each row a usable minimum. */
+.el-free > .el-area > .el:not(.el-aspect) .el-body.el-fixed { min-height: calc(var(--rows) * 8mm); }
+
+/* The area is the element's grid span. The element inside is its visible size, placed by alignment. */
+.el-area { display: grid; min-width: 0; min-height: 0; }
+.el-fixed > .el-area { container-type: size; }
+.el-free > .el-area { container-type: inline-size; }
+.el-area > .el { width: var(--vw); }
+.el-fixed > .el-area > .el { height: var(--vh); }
+
+/* Aspect drawings scale evenly to the largest size that fits; --mm is one drawing millimetre. */
+.el-area > .el.el-aspect { aspect-ratio: var(--ratio); height: auto; container-type: size; --mm: calc(100cqw / var(--unit)); }
+.el-fixed > .el-area > .el.el-aspect { width: min(var(--vw), calc(var(--vh) * var(--ratio))); }
+
+.el-frame { position: absolute; inset: 0; pointer-events: none; }
+
+/* Titles */
+.el-title { flex: none; text-align: center; font-family: helvetica; font-size: calc(2.1 * var(--mm)); font-weight: bold; text-transform: uppercase; }
+.el-title hr {
+  width: 60%; height: 0.5mm; margin: 0.25mm 20% 0.5mm; border: none; background: black;
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+}
+.el-feature > .el-inner > .el-title { text-transform: none; }
+.el-shadowbox > .el-inner > .el-title { font-size: 15px; text-transform: none; color: var(--darkgray); }
+.el-shield > .el-inner > .el-title { margin: 0 18%; }
+.el-statblock > .el-inner > .el-stat-name {
+  position: absolute; top: calc(1.8 * var(--mm)); left: calc(1.2 * var(--mm)); width: calc(16.9 * var(--mm));
+}
+
+/* Drawings */
+.el-shadowbox > .el-frame {
+  border-image: url(../elements/shadowbox.png) 180 100 fill / 8mm 4mm stretch;
+}
+.el-feature > .el-frame,
+.el-feature[data-stack="lone"] > .el-frame {
+  border-image: url(../elements/stackedbox_lone.png) 92 100 92 fill / 3.5mm 4.5mm 3.5mm stretch;
+}
+.el-feature[data-stack="top"] > .el-frame {
+  bottom: -0.5mm;
+  border-image: url(../elements/stackedbox_top.png) 92 100 26 fill / 3.5mm 4.5mm 1mm stretch;
+}
+.el-feature[data-stack="middle"] > .el-frame {
+  top: -0.5mm; bottom: -0.5mm;
+  border-image: url(../elements/stackedbox_middle.png) 26 100 26 fill / 1mm 4.5mm 1mm stretch;
+}
+.el-feature[data-stack="bottom"] > .el-frame {
+  top: -0.5mm;
+  border-image: url(../elements/stackedbox_bottom.png) 26 100 92 fill / 1mm 4.5mm 3.5mm stretch;
+}
+.el-feature[data-style="fancy"] > .el-frame {
+  border-image: url(../elements/textbox_big.png) 65 81 152 fill / 3.5mm 4mm 7mm stretch;
+}
+.el-simple > .el-frame {
+  border-image: url(../elements/box_1.png) 95 82 fill / calc(3 * var(--mm)) stretch;
+}
+.el-shield > .el-frame { background: url(../elements/Shield.png) 0 0 / 100% 100% no-repeat; }
+.el-statblock > .el-frame { background: url(../elements/Statbox1.png) 0 0 / 100% 100% no-repeat; }
+
+/* Content */
+.el-text { min-height: 1em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.el-cell { font-family: helvetica; font-size: 8px; line-height: 5mm; padding: 0 1.5mm; overflow: hidden; white-space: nowrap; }
+.spell_line .el-cell { line-height: 3mm; padding: 0 0.6mm; }
+.el-inner > :is(dl.skills, dl.saving_throws) { margin: 0; }
+.el-maxuses { display: flex; align-items: center; justify-content: flex-end; gap: 1mm; }
+.el-maxuses-label { font: bold 6px helvetica; text-transform: uppercase; color: var(--lightgray); }
+.el-mini-box {
+  width: 5.5mm; height: 5.1mm; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  font: bold 8px helvetica; border-image: url(../elements/box_1.png) 95 82 fill / 1.65mm stretch;
+}
+.el-banner {
+  height: 6mm; margin: 0; padding: 1mm 2mm; box-sizing: border-box; display: flex; align-items: center; justify-content: space-around;
+  border-image: url(../elements/box_1.png) 95 82 fill / 3mm stretch;
+}
+.el-banner p { margin: 0; }
+.el-error { color: #a11919; font: 8px helvetica; }
+
+/* Edges and corners: attached content sits over the element's border. */
+.el-edge { position: absolute; z-index: 2; display: flex; gap: 1mm; pointer-events: none; }
+.el-edge[data-side="n"] { top: -2mm; height: 8mm; }
+.el-edge[data-side="s"] { bottom: -2mm; height: 8mm; }
+.el-edge[data-side="e"] { right: -0.5mm; width: 8mm; flex-direction: column; }
+.el-edge[data-side="w"] { left: -0.5mm; width: 8mm; flex-direction: column; }
+.el-corner { position: absolute; z-index: 2; }
+.el-corner[data-corner="nw"] { top: -2mm; left: -0.5mm; }
+.el-corner[data-corner="ne"] { top: -2mm; right: -0.5mm; }
+.el-corner[data-corner="se"] { bottom: -2mm; right: -0.5mm; }
+.el-corner[data-corner="sw"] { bottom: -2mm; left: -0.5mm; }
+.el-edge > .el, .el-corner > .el { pointer-events: auto; }
+
+/* Attached content */
+.el[data-category="attached"] { width: 8mm; height: 8mm; flex: none; }
+.el-attached { position: relative; width: 100%; height: 100%; }
+.el-attached > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.el-attached > .el-frame { border-image: url(../elements/box_1.png) 95 82 fill / 1.5mm stretch; }
+.el-attachedShield > .el-frame { border-image: none; background: url(../elements/Shield.png) 0 0 / 100% 100% no-repeat; }
+.el-attached-value {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font: bold 16px helvetica; text-align: center;
+}
+.el-attached[data-shape="level"] > .el-attached-value { inset: 1.3mm 1.35mm auto; display: block; }
+.el-attached-label {
+  position: absolute; top: 0.6mm; left: 0; right: 0; text-align: center;
+  font: bold 4px helvetica; text-transform: uppercase;
+}
+.el-attached:has(> .el-attached-label) > .el-attached-value { top: 2mm; font-size: 12px; }

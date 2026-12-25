@@ -61,7 +61,3 @@
 	margin: 0;
 }
 
-[data-layout="grid"] > .statbox {
-	justify-self: center;
-	align-self: center;
-}

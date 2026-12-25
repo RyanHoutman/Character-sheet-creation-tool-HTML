@@ -95,7 +95,6 @@
   function report(element, error) {
     console.error("Inventory rendering failed:", error, element);
     const notice = document.createElement("div");
-    notice.dataset.sheetRuntime = "";
     notice.setAttribute("role", "alert");
     notice.textContent = `Inventory error: ${error.message}`;
     element.insertAdjacentElement("afterend", notice);
