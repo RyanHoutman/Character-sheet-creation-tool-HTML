@@ -132,6 +132,12 @@
   function normalize(model) {
     if (!model || !Array.isArray(model.pages) || !model.pages.length) throw new Error("The sheet data has no pages.");
     const fix = (node, inCell) => {
+      // Grid container, Shadowbox and Feature box became one Box type.
+      const border = { grid: "none", shadowbox: "shadow", feature: node.props?.style || "stacked" }[node.type];
+      if (border) {
+        node.type = "box";
+        node.props = { title: node.props?.title || "", border };
+      }
       const fresh = create(node.type);
       node.id = node.id || fresh.id;
       node.props = { ...fresh.props, ...(node.props || {}) };

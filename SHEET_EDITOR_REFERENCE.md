@@ -27,13 +27,11 @@ Width, Height (fixed grids only), Alignment. Shared options for every container 
 
 | Group | Element | Category | Default layout | Own options |
 |---|---|---|---|---|
-| Layout containers | Page | container | Fixed 3 × 12 | None. Not in the Add menu; use **Add page** |
-| Layout containers | Grid container | container | Free, 1 column | Title |
-| Layout containers | Shadowbox | container | Free, 1 column | Title |
-| Box containers | Feature box | container | Free, 1 column | Title, Style (stacked / standalone / fancy) |
-| Box containers | Simple box | container | Fixed 1 × 1 | Title |
-| Box containers | Shield box | container | Fixed 1 × 1 | Title |
-| Box containers | Stat block | container | Free, 1 column; starts with Saving throws above Skill list | Stat (six abilities or Custom), Custom stat name |
+| Page | Page | container | Fixed 3 × 12 | None. Not in the Add menu; use **Add page** |
+| Containers | Box | container | Free, 1 column | Title, Border (none / shadow / stacked / standalone / fancy). Stacked boxes join with stacked boxes directly above/below in the same columns; border none has no padding |
+| Containers | Simple box | container | Fixed 1 × 1 | Title |
+| Containers | Shield box | container | Fixed 1 × 1 | Title |
+| Containers | Stat block | container | Free, 1 column; starts with Saving throws above Skill list | Stat (six abilities or Custom), Custom stat name |
 | Content | Attacks | content | — | Rows (1–30) |
 | Content | Spell slots | content | — | Caster (full / half / third / warlock), Class level (1–20) |
 | Content | Prepared spells | content | — | Rows (1–60), Columns (1–6) |

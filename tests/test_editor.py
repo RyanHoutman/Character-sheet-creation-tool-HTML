@@ -17,7 +17,7 @@ window.T = (() => {
   const M = SheetModel, P = SheetPlacement;
   const model = M.blank();
   const page = model.pages[0];
-  const grid = M.create("grid");
+  const grid = M.create("box", { border: "none" });
   grid.layout = { mode: "fixed", cols: 2, rows: 2 };
   grid.place.w = 2; grid.place.h = 4;
   page.children.push(grid);
@@ -97,7 +97,7 @@ class ModelRuleTests(EditorTestCase):
 
     def test_nothing_goes_into_itself(self):
         self.assertIn("inside itself", self.js("""T.error(() => {
-            const inner = T.add('shadowbox', T.grid.id);
+            const inner = T.add('box', T.grid.id);
             T.P.place(T.model, T.grid.id, { kind: 'auto', parentId: inner.id });
         })"""))
 
@@ -111,7 +111,7 @@ class ModelRuleTests(EditorTestCase):
 
     def test_conversion_both_ways(self):
         result = self.js("""(() => {
-            const host = T.add('shadowbox', T.grid.id);
+            const host = T.add('box', T.grid.id);
             const att = T.M.create('attachedSimple'); att.props.label = 'AC'; att.props.value = '15';
             T.P.place(T.model, att, { kind: 'edge', hostId: host.id, side: 'n' }, { edgeLength: T.edgeLength });
             const box = T.P.place(T.model, att.id, { kind: 'auto', parentId: T.grid.id });
@@ -128,7 +128,7 @@ class ModelRuleTests(EditorTestCase):
     def test_edge_fit_reserves_only_occupied_corners(self):
         # A 26 mm edge fits three 8 mm items with 1 mm gaps (26 mm); an occupied corner reserves 8 mm of it.
         result = self.js("""(() => {
-            const host = T.add('shadowbox', T.grid.id);
+            const host = T.add('box', T.grid.id);
             const options = { edgeLength: () => 26 };
             const put = target => T.error(() => T.P.place(T.model, T.M.create('badge'), { hostId: host.id, ...target }, options));
             const edge = { kind: 'edge', side: 'n' };
@@ -149,6 +149,15 @@ class ModelRuleTests(EditorTestCase):
         })()""")
         self.assertEqual(result, [3, 1, 2])
 
+    def test_old_container_types_become_box(self):
+        result = self.js("""(() => {
+            const model = T.M.normalize({ pages: [{ type: 'page', children: [
+                { type: 'shadowbox', props: { title: 'A' }, place: { x: 1, y: 1 } },
+                { type: 'feature', props: { style: 'fancy' }, place: { x: 2, y: 1 } }] }] });
+            return model.pages[0].children.map(c => [c.type, c.props.border, c.props.title]);
+        })()""")
+        self.assertEqual(result, [["box", "shadow", "A"], ["box", "fancy", ""]])
+
     def test_page_does_not_insert_tracks(self):
         self.assertIn("taken", self.js(
             "T.error(() => T.P.place(T.model, T.M.create('text'), { kind: 'insert', parentId: T.page.id, axis: 'x', at: 1, x: 1, y: 1 }))"))
@@ -163,7 +172,7 @@ class ModelRuleTests(EditorTestCase):
 
     def test_free_rows_beside_and_below(self):
         result = self.js("""(() => {
-            const box = T.add('shadowbox', T.grid.id);
+            const box = T.add('box', T.grid.id);
             T.P.setLayout(T.model, box.id, { mode: 'free', cols: 2 });
             const a = T.add('text', box.id);
             const b = T.P.place(T.model, T.M.create('text'), { kind: 'row', parentId: box.id, refId: a.id, where: 'right' });
@@ -206,7 +215,7 @@ class EditorUiTests(EditorTestCase):
             self.page.keyboard.press("Escape")
             self.add(label)
         types = set(self.js("[...document.querySelectorAll('#sheet .el[data-type]')].map(e => e.dataset.type)"))
-        self.assertTrue({"grid", "shadowbox", "feature", "simple", "shield", "statblock", "attacks", "spellslots",
+        self.assertTrue({"box", "simple", "shield", "statblock", "attacks", "spellslots",
                          "spells", "inventory", "skills", "saves", "maxuses", "text", "banner"} <= types)
         self.assertIn("Select an element in a grid", self.status())
 
@@ -218,11 +227,11 @@ class EditorUiTests(EditorTestCase):
 
     def test_drag_converts_attached_box_into_cell_and_back(self):
         self.edit()
-        self.add("Shadowbox")
+        self.add("Box")
         span = self.page.locator(".ui-selection label").filter(has=self.page.locator("xpath=self::*[normalize-space(text())='R. Span']")).locator("input")
         span.fill("3")
         span.press("Tab")
-        shadow = self.box("#sheet [data-type=shadowbox]")
+        shadow = self.box("#sheet [data-type=box]")
         self.drag(".ui-add button:text-is('Attached simple box')", shadow["x"] + shadow["width"] - 1, shadow["y"] + shadow["height"] / 2)
         self.assertEqual(self.js("SheetEditor.selected().slot.side"), "e")
         body = self.box(".el-page > .el-body")
@@ -230,7 +239,7 @@ class EditorUiTests(EditorTestCase):
         self.assertEqual(self.js("SheetEditor.selected().node.type"), "simple")
         self.assertEqual(self.status(), "Placed the Simple box.")
         simple = self.box("#sheet .el-page > .el-body > .el-area > [data-type=simple]")
-        shadow = self.box("#sheet [data-type=shadowbox]")
+        shadow = self.box("#sheet [data-type=box]")
         self.drag((simple["x"] + simple["width"] / 2, simple["y"] + simple["height"] / 2), shadow["x"] + 1, shadow["y"] + shadow["height"] / 2)
         self.assertEqual(self.js("[SheetEditor.selected().node.type, SheetEditor.selected().slot.side]"), ["attachedSimple", "w"])
 
@@ -245,7 +254,7 @@ class EditorUiTests(EditorTestCase):
 
     def test_resize_handle_changes_span_with_one_undo_step(self):
         self.edit()
-        self.add("Grid container")
+        self.add("Box")
         handle = self.box(".ui-handle[data-side=s]")
         self.drag((handle["x"] + 4, handle["y"] + 4), handle["x"] + 4, handle["y"] + 200)
         self.assertEqual(self.js("SheetEditor.selected().node.place.h"), 3)
@@ -254,23 +263,23 @@ class EditorUiTests(EditorTestCase):
 
     def test_title_moves_below_top_edge_items(self):
         self.edit()
-        self.add("Shadowbox")
+        self.add("Box")
         title = self.page.locator(".ui-selection label").filter(has=self.page.locator("xpath=self::*[normalize-space(text())='Title']")).locator("input")
         title.fill("Notes")
         title.press("Tab")
         self.add("Attached badge")
         self.js("SheetEditor.change(m => { const box = m.pages[0].children[0]; box.edges.n.items.push(box.corners.ne); box.corners.ne = null; })")
-        item = self.box("#sheet [data-type=shadowbox] > .el-edge[data-side=n] > .el")
-        text = self.box("#sheet [data-type=shadowbox] [data-prop=title]")
+        item = self.box("#sheet [data-type=box] > .el-edge[data-side=n] > .el")
+        text = self.box("#sheet [data-type=box] [data-prop=title]")
         self.assertGreaterEqual(text["y"], item["y"] + item["height"] - 0.5)
 
     def test_text_editing_and_undo(self):
         self.edit()
-        self.add("Shadowbox")
+        self.add("Box")
         title = self.page.locator(".ui-selection label").filter(has=self.page.locator("xpath=self::*[normalize-space(text())='Title']")).locator("input")
         title.fill("Notes")
         title.press("Tab")
-        self.page.locator("#sheet [data-type=shadowbox] [data-prop=title]").dblclick()
+        self.page.locator("#sheet [data-type=box] [data-prop=title]").dblclick()
         self.page.keyboard.press("End")
         self.page.keyboard.type("!")
         self.page.keyboard.press("Enter")

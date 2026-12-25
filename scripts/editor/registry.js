@@ -15,38 +15,32 @@
   ];
 
   const types = {
-    // Layout containers
     page: {
-      label: "Page", category: "container", group: "Layout containers", addable: false,
+      label: "Page", category: "container", group: "Page", addable: false,
       mode: "fixed", cols: 3, rows: 12, edges: false, props: {}
     },
-    grid: {
-      label: "Grid container", category: "container", group: "Layout containers",
-      mode: "free", cols: 1, rows: 1, title: true, props: { title: "" }
-    },
-    shadowbox: {
-      label: "Shadowbox", category: "container", group: "Layout containers",
-      mode: "free", cols: 1, rows: 1, title: true, padding: [2, 2, 2, 2], props: { title: "" }
-    },
-    // Box containers
-    feature: {
-      label: "Feature box", category: "container", group: "Box containers",
-      mode: "free", cols: 1, rows: 1, title: true, padding: [2, 2, 2, 2],
-      props: { title: "", style: "stacked" },
-      fields: [{ prop: "style", label: "Style", type: "select", options: [["stacked", "Stacked"], ["standalone", "Standalone"], ["fancy", "Fancy"]] }]
+    // Containers
+    box: {
+      label: "Box", category: "container", group: "Containers",
+      mode: "free", cols: 1, rows: 1, title: true,
+      padding: props => props.border === "none" ? [0, 0, 0, 0] : [2, 2, 2, 2],
+      props: { title: "", border: "stacked" },
+      fields: [{ prop: "border", label: "Border", type: "select", options: [
+        ["none", "None"], ["shadow", "Shadow"], ["stacked", "Stacked"], ["standalone", "Standalone"], ["fancy", "Fancy"]
+      ] }]
     },
     simple: {
-      label: "Simple box", category: "container", group: "Box containers",
+      label: "Simple box", category: "container", group: "Containers",
       mode: "fixed", cols: 1, rows: 1, title: true, padding: [5, 2, 2, 2], converts: "attachedSimple",
       aspect: { w: 18.5, h: 17, steps: true }, props: { title: "" }
     },
     shield: {
-      label: "Shield box", category: "container", group: "Box containers",
+      label: "Shield box", category: "container", group: "Containers",
       mode: "fixed", cols: 1, rows: 1, title: true, padding: [5, 2, 3, 2], converts: "attachedShield",
       aspect: { w: 16.8, h: 16.8 }, props: { title: "" }
     },
     statblock: {
-      label: "Stat block", category: "container", group: "Box containers",
+      label: "Stat block", category: "container", group: "Containers",
       mode: "free", cols: 1, rows: 1, padding: [2, 0, 0, 21],
       aspect: { w: 60, h: 24 }, props: { stat: "strength", statName: "" },
       fields: [
@@ -110,7 +104,7 @@
     }
   };
 
-  const groups = ["Layout containers", "Box containers", "Content", "Attached content"];
+  const groups = ["Containers", "Content", "Attached content"];
   const alignments = [
     ["center", "Center"], ["top-left", "Top left"], ["top", "Top"], ["top-right", "Top right"],
     ["left", "Left"], ["right", "Right"], ["bottom-left", "Bottom left"], ["bottom", "Bottom"], ["bottom-right", "Bottom right"]

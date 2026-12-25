@@ -27,7 +27,7 @@ The editor's elements, rules and actions are specified in [SHEET_EDITOR_REFERENC
 A sheet is an HTML file containing a JSON block (`<script type="application/json" id="sheet-data">`); styles.js loads the editor,
 which renders the sheet from that JSON. Open index.html (or a sheet saved from it) in desktop Chrome or Edge; no server or build is needed.
 
-- **Edit sheet** shows the sidebar: **Add** (elements grouped as layout containers, box containers, content and attached content),
+- **Edit sheet** shows the sidebar: **Add** (elements grouped as containers, content and attached content),
   **Selection** (actions and the selected element's options, Place, Layout and Edges), and the **Inventory** panel when an inventory is selected.
 - Click an Add entry to add it to the selected container, or drag it to a cell, row or edge. Drag elements to move them; double-click text to edit it.
 - Invalid actions are refused with a message in the status bar and change nothing. Undo/Redo: Ctrl+Z / Ctrl+Y.

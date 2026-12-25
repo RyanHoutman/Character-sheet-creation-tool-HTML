@@ -20,10 +20,11 @@
   const visible = (cells, span, unit) => cells == null || cells >= span ? `100${unit}` :
     `calc((100${unit} - ${span - 1}mm) / ${span} * ${cells} + ${cells - 1}mm)`;
 
-  // Stacked feature boxes join with the stacked box directly above/below them in the same columns.
+  // Stacked boxes join with the stacked box directly above/below them in the same columns.
+  const isStacked = node => node.type === "box" && node.props.border === "stacked";
   function stackPosition(node, siblings, free) {
-    if (node.type !== "feature" || node.props.style !== "stacked") return null;
-    const stacked = siblings.filter(other => other !== node && other.type === "feature" && other.props.style === "stacked" &&
+    if (!isStacked(node)) return null;
+    const stacked = siblings.filter(other => other !== node && isStacked(other) &&
       other.place.x === node.place.x && other.place.w === node.place.w);
     const height = item => free ? 1 : item.place.h;
     const above = stacked.some(other => other.place.y + height(other) === node.place.y);
@@ -50,7 +51,8 @@
     if (entry.category === "container") el.appendChild(div("el-frame"));
     el.appendChild(inner);
     if (entry.category === "container") {
-      if (node.type === "feature") el.dataset.style = node.props.style;
+      if (node.type === "box") el.dataset.border = node.props.border;
+      const pad = typeof entry.padding === "function" ? entry.padding(node.props) : entry.padding || [0, 0, 0, 0];
       const childContext = { ...context };
       if (node.type === "statblock") {
         const key = node.props.stat;
@@ -66,15 +68,16 @@
         text.textContent = node.props.title;
         title.appendChild(text);
         inner.appendChild(title);
-        if (node.type === "feature") title.appendChild(document.createElement("hr"));
+        if (node.type === "box" && ["stacked", "standalone", "fancy"].includes(node.props.border)) {
+          title.appendChild(document.createElement("hr"));
+        }
         // Top-edge attachments reach (size - 2) mm into the element; push the title below them.
         const topItems = node.edges?.n.items || [];
         if (topItems.length) {
           const reach = Math.max(...topItems.map(item => registry.get(item.type).size)) - 2;
-          title.style.marginTop = `max(0mm, calc(${reach}mm - ${(entry.padding || [0])[0]} * var(--mm)))`;
+          title.style.marginTop = `max(0mm, calc(${reach}mm - ${pad[0]} * var(--mm)))`;
         }
       }
-      const pad = entry.padding || [0, 0, 0, 0];
       inner.style.setProperty("--pad", pad.map(value => `calc(${value} * var(--mm))`).join(" "));
       inner.appendChild(grid(node, childContext));
     } else {
