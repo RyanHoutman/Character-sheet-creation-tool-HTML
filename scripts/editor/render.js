@@ -92,20 +92,8 @@
       if (!edge.items.length) continue;
       const strip = div("el-edge", { "data-side": side, "data-align": edge.align });
       strip.style.justifyContent = edgeJustify[edge.align] || "center";
-      // Each end of the strip only makes room for its corner when that corner is occupied.
-      const [startCorner, endCorner] = M.sideCorners[side];
-      const [start, end] = side === "n" || side === "s" ? ["left", "right"] : ["top", "bottom"];
-      strip.style[start] = node.corners[startCorner] ? `${registry.edge.cornerReserve}mm` : "0";
-      strip.style[end] = node.corners[endCorner] ? `${registry.edge.cornerReserve}mm` : "0";
       for (const item of edge.items) strip.appendChild(element(item, context));
       el.appendChild(strip);
-    }
-    for (const corner of M.corners) {
-      const item = node.corners[corner];
-      if (!item) continue;
-      const slot = div("el-corner", { "data-corner": corner });
-      slot.appendChild(element(item, context));
-      el.appendChild(slot);
     }
   }
 

@@ -86,18 +86,13 @@
 .el-banner p { margin: 0; }
 .el-error { color: #a11919; font: 8px helvetica; }
 
-/* Edges and corners: attached content sits over the element's border. */
+/* Edges: attached content sits over the element's border; start/end items reach the corners. */
 .el-edge { position: absolute; z-index: 2; display: flex; gap: 1mm; pointer-events: none; }
-.el-edge[data-side="n"] { top: -2mm; height: 8mm; }
-.el-edge[data-side="s"] { bottom: -2mm; height: 8mm; }
-.el-edge[data-side="e"] { right: -0.5mm; width: 8mm; flex-direction: column; }
-.el-edge[data-side="w"] { left: -0.5mm; width: 8mm; flex-direction: column; }
-.el-corner { position: absolute; z-index: 2; }
-.el-corner[data-corner="nw"] { top: -2mm; left: -0.5mm; }
-.el-corner[data-corner="ne"] { top: -2mm; right: -0.5mm; }
-.el-corner[data-corner="se"] { bottom: -2mm; right: -0.5mm; }
-.el-corner[data-corner="sw"] { bottom: -2mm; left: -0.5mm; }
-.el-edge > .el, .el-corner > .el { pointer-events: auto; }
+.el-edge[data-side="n"] { top: -2mm; left: -0.5mm; right: -0.5mm; height: 8mm; }
+.el-edge[data-side="s"] { bottom: -2mm; left: -0.5mm; right: -0.5mm; height: 8mm; }
+.el-edge[data-side="e"] { right: -0.5mm; top: -2mm; bottom: -2mm; width: 8mm; flex-direction: column; }
+.el-edge[data-side="w"] { left: -0.5mm; top: -2mm; bottom: -2mm; width: 8mm; flex-direction: column; }
+.el-edge > .el { pointer-events: auto; }
 
 /* Attached content */
 .el[data-category="attached"] { width: 8mm; height: 8mm; flex: none; }

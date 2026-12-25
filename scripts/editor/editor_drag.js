@@ -33,14 +33,8 @@
 
   function edgeTarget(host, node, px, py) {
     const box = host.getBoundingClientRect();
-    const zone = 8 * mm;
     const near = { n: py - box.top, s: box.bottom - py, w: px - box.left, e: box.right - px };
-    const vertical = near.n < near.s ? "n" : "s", horizontal = near.w < near.e ? "w" : "e";
     const hostId = host.dataset.id;
-    if (near[vertical] < zone && near[horizontal] < zone) {
-      const corner = vertical + horizontal;
-      return { target: { kind: "corner", hostId, corner }, rect: cornerRect(box, corner) };
-    }
     const side = Object.entries(near).sort((a, b) => a[1] - b[1])[0][0];
     const strip = host.querySelector(`:scope > .el-edge[data-side="${side}"]`);
     const along = side === "n" || side === "s" ? px : py;
@@ -49,21 +43,14 @@
       const r = item.getBoundingClientRect();
       return (side === "n" || side === "s" ? r.left + r.width / 2 : r.top + r.height / 2) < along;
     }).length;
-    return { target: { kind: "edge", hostId, side, index }, rect: sideRect(box, side, host) };
+    return { target: { kind: "edge", hostId, side, index }, rect: sideRect(box, side) };
   }
 
-  const cornerRect = (box, corner) => ({
-    left: corner.endsWith("w") ? box.left - 2 : box.right - zoneSize() + 2,
-    top: corner.startsWith("n") ? box.top - 2 : box.bottom - zoneSize() + 2, width: zoneSize(), height: zoneSize()
-  });
   const zoneSize = () => 8 * mm;
-  // The strip an edge item would land in; its ends only shrink for occupied corners.
-  const sideRect = (box, side, host) => {
-    const [a, b] = M.sideCorners[side].map(corner => host.querySelector(`:scope > .el-corner[data-corner="${corner}"]`) ? zoneSize() : 0);
-    return side === "n" || side === "s"
-      ? { left: box.left + a, width: box.width - a - b, top: side === "n" ? box.top - 4 : box.bottom - 4, height: 8 }
-      : { top: box.top + a, height: box.height - a - b, left: side === "w" ? box.left - 4 : box.right - 4, width: 8 };
-  };
+  // The strip an edge item would land in.
+  const sideRect = (box, side) => side === "n" || side === "s"
+    ? { left: box.left, width: box.width, top: side === "n" ? box.top - 4 : box.bottom - 4, height: 8 }
+    : { top: box.top, height: box.height, left: side === "w" ? box.left - 4 : box.right - 4, width: 8 };
 
   function freeTarget(container, body, node, px, py) {
     const areas = Array.from(body.children).filter(area => area.firstElementChild?.dataset.id !== node.id);

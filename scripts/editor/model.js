@@ -3,9 +3,6 @@
   "use strict";
   const registry = root.SheetRegistry;
   const sides = ["n", "e", "s", "w"];
-  const corners = ["nw", "ne", "se", "sw"];
-  // The corners at the start and end of each edge.
-  const sideCorners = { n: ["nw", "ne"], e: ["ne", "se"], s: ["sw", "se"], w: ["nw", "sw"] };
   const copy = value => JSON.parse(JSON.stringify(value));
   const id = () => "e" + Math.random().toString(36).slice(2, 10);
 
@@ -24,7 +21,6 @@
     if (type !== "page" && entry.category !== "attached") {
       node.place = { x: 1, y: 1, w: 1, h: 1, width: null, height: null, align: "center" };
       node.edges = Object.fromEntries(sides.map(side => [side, { align: "center", items: [] }]));
-      node.corners = Object.fromEntries(corners.map(corner => [corner, null]));
     }
     // Default children stack in free rows (e.g. a Stat block's saving throws above its skills).
     (entry.children ? entry.children() : []).forEach((child, index) => {
@@ -46,10 +42,6 @@
       for (const child of node.children || []) if (visit(child, node, { kind: "child" }, page) === false) return false;
       for (const side of sides) for (const item of node.edges?.[side].items || []) {
         if (visit(item, node, { kind: "edge", side }, page) === false) return false;
-      }
-      for (const corner of corners) {
-        const item = node.corners?.[corner];
-        if (item && visit(item, node, { kind: "corner", corner }, page) === false) return false;
       }
     };
     model.pages.some((page, index) => visit(page, null, { kind: "page", index }, page) === false);
@@ -90,10 +82,9 @@
     return result;
   }
 
-  // Anything inside a container: children, edge items or corner items.
+  // Anything inside a container: children or edge items.
   function holdsAnything(node) {
-    return !!(node.children?.length || sides.some(side => node.edges?.[side].items.length) ||
-      corners.some(corner => node.corners?.[corner]));
+    return !!(node.children?.length || sides.some(side => node.edges?.[side].items.length));
   }
 
   // Free-rows containers number their rows 1..n with no gaps.
@@ -114,10 +105,10 @@
     else if (slot.kind === "child") {
       parent.children.splice(parent.children.indexOf(node), 1);
       compactRows(parent);
-    } else if (slot.kind === "edge") {
+    } else {
       const items = parent.edges[slot.side].items;
       items.splice(items.indexOf(node), 1);
-    } else parent.corners[slot.corner] = null;
+    }
     return node;
   }
 
@@ -150,16 +141,21 @@
       }
       if (inCell) {
         node.place = { ...fresh.place, ...(node.place || {}) };
+        // Older sheets had corner slots; their items move to the start/end of the top or bottom edge.
+        const fromCorner = corner => node.corners?.[corner] ? [node.corners[corner]] : [];
         node.edges = Object.fromEntries(sides.map(side => [side, {
           align: node.edges?.[side]?.align || "center",
-          items: (node.edges?.[side]?.items || []).map(item => fix(item, false))
+          items: [
+            ...(side === "n" ? fromCorner("nw") : side === "s" ? fromCorner("sw") : []),
+            ...(node.edges?.[side]?.items || []),
+            ...(side === "n" ? fromCorner("ne") : side === "s" ? fromCorner("se") : [])
+          ].map(item => fix(item, false))
         }]));
-        node.corners = Object.fromEntries(corners.map(corner => [corner, node.corners?.[corner] ? fix(node.corners[corner], false) : null]));
       } else {
         delete node.place;
         delete node.edges;
-        delete node.corners;
       }
+      delete node.corners;
       return node;
     };
     model.version = 1;
@@ -171,7 +167,7 @@
   }
 
   root.SheetModel = {
-    sides, corners, sideCorners, copy, create, blank, walk, find, get, ancestors, contains, holdsAnything,
+    sides, copy, create, blank, walk, find, get, ancestors, contains, holdsAnything,
     compactRows, rowCount, detach, clone, normalize, isContainer, isAttached, hasEdges
   };
 })(typeof window !== "undefined" ? window : globalThis);

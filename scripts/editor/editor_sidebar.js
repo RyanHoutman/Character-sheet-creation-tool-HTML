@@ -83,8 +83,7 @@
     const entry = registry.get(node.type);
     const pageNumber = slot.kind === "page" ? ` ${slot.index + 1}` : "";
     panel.appendChild(make("h2", entry.label + pageNumber));
-    const where = slot.kind === "edge" ? `${{ n: "top", e: "right", s: "bottom", w: "left" }[slot.side]} edge` :
-      slot.kind === "corner" ? `${{ nw: "top left", ne: "top right", se: "bottom right", sw: "bottom left" }[slot.corner]} corner` : null;
+    const where = slot.kind === "edge" ? `${{ n: "top", e: "right", s: "bottom", w: "left" }[slot.side]} edge` : null;
     if (where) panel.appendChild(make("p", `On the ${where} of the ${registry.get(parent.type).label}.`, { class: "ui-note" }));
 
     const actions = make("div", null, { class: "ui-actions" });

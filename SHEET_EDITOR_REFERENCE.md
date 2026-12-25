@@ -13,9 +13,9 @@ Every element type is one entry in [registry.js](scripts/editor/registry.js). Ru
 
 | Category | What it is | Hosts |
 |---|---|---|
-| **Container** | Border/drawing, optional title, padding, and an inner grid | Containers and content in its grid; attached content on its edges/corners |
-| **Content** | Purely visual element | No children; attached content on its edges/corners |
-| **Attached content** | Small item that sits on an edge or corner of another element | Nothing |
+| **Container** | Border/drawing, optional title, padding, and an inner grid | Containers and content in its grid; attached content on its edges |
+| **Content** | Purely visual element | No children; attached content on its edges |
+| **Attached content** | Small item that sits on an edge of another element | Nothing |
 
 No element changes category depending on where it is placed. An element that exists in two roles (Simple box, Shield box)
 is two separate types that share a drawing; dragging converts between them (rule R5).
@@ -49,7 +49,7 @@ Element-specific behaviour:
 - **Stat block**: its grid only covers the list area beside the stat drawing (left padding 21 mm). In automatic mode the
   lists inside it show that stat's skills / saving throw; outside a stat block they show all skills / all saving throws.
 - **Simple box, Shield box, Stat block** keep the proportions of their drawing.
-- **Page**: no padding, no edges or corners, flush to the cut line.
+- **Page**: no padding, no edges, flush to the cut line.
 
 ## 2. Rules
 
@@ -57,8 +57,8 @@ Element-specific behaviour:
 These are the only reasons a placement is refused (besides the grid and edge geometry in R2–R4):
 1. Content and attached content host no children (and attached content has no edges either).
 2. Nothing can be placed inside itself or its own descendants.
-3. Attached content goes only on edges/corners; grid cells take containers and content. Convertible types convert instead (R5).
-4. The page cannot be placed; the page has no edges or corners.
+3. Attached content goes only on edges; grid cells take containers and content. Convertible types convert instead (R5).
+4. The page cannot be placed; the page has no edges ("The page has no edges.").
 
 There are no overflow checks: content may visually overflow its cell.
 
@@ -86,12 +86,12 @@ There are no overflow checks: content may visually overflow its cell.
 - Container → attached: Title becomes the Label. Refused unless the container is empty ("Empty the … before attaching it").
 - Drag targeting: an attached convertible box within 8 mm of a host side targets that edge, otherwise the grid (and converts). A container that converts only targets an edge within 3 mm of the host's border. A badge always targets edges.
 
-### R6. Edges and corners
-- Every element in a grid cell (container or content) has 4 corner slots (one item each) and 4 edge lists. The page has none.
+### R6. Edges
+- Every element in a grid cell (container or content) has 4 edge lists (n, e, s, w). There are no corner slots: start/end alignment places items in the corners. The page has none.
 - Each edge has one alignment: start / centre / end / spread; items are 8 mm with a 1 mm gap.
-- Edge fit: sum of item sizes + gaps ≤ edge length − 8 mm for each **occupied** corner at that edge's ends. Otherwise "That edge is full."
-- Filling a corner re-checks both adjacent edges and is refused if their items would no longer fit.
-- Click-add of attached content uses the first free corner (ne, nw, se, sw), then the end of the top edge.
+- Edge strips span the full side, so start/end items reach the corners.
+- Edge fit: sum of item sizes + gaps ≤ edge length. Otherwise "That edge is full."
+- Click-add of attached content goes to the end of the top edge.
 
 ### R7. Titles
 - A title renders only when non-empty. If the top edge has items, the title is pushed below them.
@@ -131,7 +131,7 @@ Every action that changes the sheet goes through one model change: it either ful
 |---|---|
 | Drag element | Same targeting as adding; may convert (R5). |
 | Arrow buttons | Fixed grid: move one cell. Free rows: left/right moves one column; up/down splits off into a new row or swaps with the neighbouring row. Grid children only. |
-| Duplicate | Copy placed after the original: next free cell (fixed), new row below (free), next free corner/edge (attached), next page (page). |
+| Duplicate | Copy placed after the original: next free cell (fixed), new row below (free), same edge, after the original (attached), next page (page). |
 | Remove / Delete key | Removes the element and everything in/on it. The last page cannot be removed. |
 
 ### A5. Geometry and properties

@@ -73,5 +73,5 @@ Read [SHEET_EDITOR_REFERENCE.md](SHEET_EDITOR_REFERENCE.md) first: it is the spe
 | Step | Status |
 |---|---|
 | 1. Merge containers into Box | done (old type names are mapped by `normalize`) |
-| 3. Drop corner slots | not started |
+| 3. Drop corner slots | done (old corner items migrate to edge start/end in `normalize`) |
 | 5. Prune CSS, archive old sheets | not started |

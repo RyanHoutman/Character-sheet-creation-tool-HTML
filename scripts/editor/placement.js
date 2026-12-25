@@ -41,19 +41,19 @@
   // The four placement rejections, then conversion between attached and container forms.
   function prepare(model, node, target) {
     if (node.type === "page") fail("The page cannot be placed.");
-    const onEdge = target.kind === "edge" || target.kind === "corner";
+    const onEdge = target.kind === "edge";
     const host = M.get(model, onEdge ? target.hostId : target.parentId).node;
     if (host.id === node.id || M.contains(node, host.id)) fail("An element cannot be placed inside itself.");
     if (onEdge) {
       if (M.isAttached(host)) fail(`${label(host)} cannot hold other elements.`);
-      if (host.type === "page") fail("The page has no edges or corners.");
+      if (host.type === "page") fail("The page has no edges.");
     } else if (!M.isContainer(host)) fail(`${label(host)} cannot hold other elements.`);
     const converts = registry.get(node.type).converts;
     if (onEdge && !M.isAttached(node)) {
-      if (!converts) fail("Only attached content can go on an edge or corner.");
+      if (!converts) fail("Only attached content can go on an edge.");
       node = convert(node, converts);
     } else if (!onEdge && M.isAttached(node)) {
-      if (!converts) fail("Attached content can only go on an edge or corner.");
+      if (!converts) fail("Attached content can only go on an edge.");
       node = convert(node, converts);
     }
     return { host, node };
@@ -63,13 +63,10 @@
     if (!edgeLength) return;
     const length = edgeLength(host.id, side);
     if (length == null) return;
-    const items = host.edges[side].items.filter(item => !node || item.id !== node.id);
-    if (node) items.push(node);
-    if (!items.length) return;
+    const items = host.edges[side].items.filter(item => item.id !== node.id);
+    items.push(node);
     const need = items.reduce((sum, item) => sum + registry.get(item.type).size, 0) + registry.edge.gap * (items.length - 1);
-    // Corner space is only reserved at the ends whose corner holds something.
-    const reserved = M.sideCorners[side].filter(corner => host.corners[corner]).length * registry.edge.cornerReserve;
-    if (need > length - reserved + 0.01) fail(node ? "That edge is full." : "The edge items next to that corner would no longer fit.");
+    if (need > length + 0.01) fail("That edge is full.");
   }
 
   // Fixed grid: try the requested span at (x, y), shrinking it only when the full span does not fit.
@@ -151,7 +148,6 @@
    *   { kind: "insert", parentId, axis, at, x, y }      fixed grid: insert tracks before line `at` (not on pages)
    *   { kind: "row",    parentId, refId, where }        free rows: above | below | left | right | end
    *   { kind: "edge",   hostId, side, index }           attached content on an edge list
-   *   { kind: "corner", hostId, corner }                attached content in a corner slot
    * options.edgeLength(hostId, side) returns the edge length in mm, for the edge-fit rule.
    */
   function place(model, nodeOrId, target, options = {}) {
@@ -165,19 +161,6 @@
       edgeFits(host, target.side, node, options.edgeLength);
       const items = host.edges[target.side].items;
       items.splice(target.index == null ? items.length : Math.max(0, Math.min(target.index, items.length)), 0, node);
-      return node;
-    }
-    if (target.kind === "corner") {
-      if (host.corners[target.corner]) fail("That corner already has an attachment.");
-      host.corners[target.corner] = node;
-      try {
-        for (const side of M.sides.filter(side => M.sideCorners[side].includes(target.corner))) {
-          edgeFits(host, side, null, options.edgeLength);
-        }
-      } catch (error) {
-        host.corners[target.corner] = null;
-        throw error;
-      }
       return node;
     }
     if (host.layout.mode === "free") {
@@ -199,12 +182,9 @@
     return putInCell(host, node, target.x, target.y);
   }
 
-  // Attach to the first free corner, then the end of the top edge.
+  // Attach to the end of the top edge.
   function attach(model, node, hostId, options = {}) {
-    const host = M.get(model, hostId).node;
-    if (!M.hasEdges(host)) return place(model, node, { kind: "corner", hostId, corner: "ne" }, options);
-    const corner = ["ne", "nw", "se", "sw"].find(name => !host.corners[name]);
-    return place(model, node, corner ? { kind: "corner", hostId, corner } : { kind: "edge", hostId, side: "n" }, options);
+    return place(model, node, { kind: "edge", hostId, side: "n" }, options);
   }
 
   // The container that click-add uses for the current selection.
@@ -221,7 +201,7 @@
       model.pages.splice(slot.index + 1, 0, copy);
       return copy;
     }
-    if (slot.kind === "edge" || slot.kind === "corner") return attach(model, copy, parent.id, options);
+    if (slot.kind === "edge") return attach(model, copy, parent.id, options);
     if (parent.layout.mode === "free") return place(model, copy, { kind: "row", parentId: parent.id, refId: node.id, where: "below" }, options);
     return place(model, copy, { kind: "auto", parentId: parent.id }, options);
   }

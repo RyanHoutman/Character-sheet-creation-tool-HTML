@@ -110,8 +110,7 @@
     ["left", "Left"], ["right", "Right"], ["bottom-left", "Bottom left"], ["bottom", "Bottom"], ["bottom-right", "Bottom right"]
   ];
   const limits = { cols: 24, rows: 48 };
-  // Edge lists keep their ends free for the corner slots.
-  const edge = { gap: 1, cornerReserve: 8 };
+  const edge = { gap: 1 };
 
   function get(type) {
     const entry = types[type];

@@ -91,8 +91,8 @@ class ModelRuleTests(EditorTestCase):
             "T.error(() => { const a = T.add('attacks', T.grid.id); T.add('text', a.id); })"))
         self.assertIn("cannot hold", self.js("""T.error(() => {
             const s = T.add('simple', T.grid.id);
-            const badge = T.P.place(T.model, T.M.create('badge'), { kind: 'corner', hostId: s.id, corner: 'ne' });
-            T.P.place(T.model, T.M.create('badge'), { kind: 'corner', hostId: badge.id, corner: 'ne' });
+            const badge = T.P.place(T.model, T.M.create('badge'), { kind: 'edge', hostId: s.id, side: 'n' });
+            T.P.place(T.model, T.M.create('badge'), { kind: 'edge', hostId: badge.id, side: 'n' });
         })"""))
 
     def test_nothing_goes_into_itself(self):
@@ -104,7 +104,7 @@ class ModelRuleTests(EditorTestCase):
     def test_attached_without_container_form_only_on_edges(self):
         self.assertIn("only go on an edge", self.js("T.error(() => T.add('badge', T.grid.id))"))
         self.assertIn("no edges", self.js(
-            "T.error(() => T.P.place(T.model, T.M.create('badge'), { kind: 'corner', hostId: T.page.id, corner: 'ne' }))"))
+            "T.error(() => T.P.place(T.model, T.M.create('badge'), { kind: 'edge', hostId: T.page.id, side: 'n' }))"))
 
     def test_page_cannot_be_placed(self):
         self.assertIn("page cannot", self.js("T.error(() => T.P.place(T.model, T.M.create('page'), { kind: 'auto', parentId: T.grid.id }))"))
@@ -125,21 +125,26 @@ class ModelRuleTests(EditorTestCase):
         self.assertIn("Empty the", result["blocked"])
         self.assertEqual(result["back"], "attachedSimple")
 
-    def test_edge_fit_reserves_only_occupied_corners(self):
-        # A 26 mm edge fits three 8 mm items with 1 mm gaps (26 mm); an occupied corner reserves 8 mm of it.
+    def test_edge_fit_uses_full_edge_length(self):
+        # A 26 mm edge fits three 8 mm items with 1 mm gaps (26 mm), not a fourth.
         result = self.js("""(() => {
             const host = T.add('box', T.grid.id);
             const options = { edgeLength: () => 26 };
-            const put = target => T.error(() => T.P.place(T.model, T.M.create('badge'), { hostId: host.id, ...target }, options));
-            const edge = { kind: 'edge', side: 'n' };
-            const three = [put(edge), put(edge), put(edge)];
-            const corner = put({ kind: 'corner', corner: 'ne' });
-            host.edges.n.items.pop();
-            return { three, corner, afterCorner: [put({ kind: 'corner', corner: 'ne' }), put(edge)] };
+            const put = () => T.error(() => T.P.place(T.model, T.M.create('badge'), { kind: 'edge', hostId: host.id, side: 'n' }, options));
+            return [put(), put(), put(), put()];
         })()""")
-        self.assertEqual(result["three"], [None, None, None])
-        self.assertIn("next to that corner would no longer fit", result["corner"])
-        self.assertEqual(result["afterCorner"], [None, "That edge is full."])
+        self.assertEqual(result[:3], [None, None, None])
+        self.assertEqual(result[3], "That edge is full.")
+
+    def test_old_corner_items_move_to_edges(self):
+        result = self.js("""(() => {
+            const badge = id => ({ id, type: 'badge' });
+            const model = T.M.normalize({ pages: [{ type: 'page', children: [{ type: 'box', place: { x: 1, y: 1 },
+                edges: { n: { items: [badge('mid')] } }, corners: { nw: badge('nw'), ne: badge('ne'), se: badge('se') } }] }] });
+            const box = model.pages[0].children[0];
+            return [box.edges.n.items.map(i => i.id), box.edges.s.items.map(i => i.id), 'corners' in box];
+        })()""")
+        self.assertEqual(result, [["nw", "mid", "ne"], ["se"], False])
 
     def test_insert_tracks_on_occupied_cell(self):
         result = self.js("""(() => {
@@ -223,7 +228,7 @@ class EditorUiTests(EditorTestCase):
         self.edit()
         self.add("Simple box")
         self.add("Attached badge")
-        self.assertEqual(self.js("SheetEditor.selected().slot"), {"kind": "corner", "corner": "ne"})
+        self.assertEqual(self.js("SheetEditor.selected().slot"), {"kind": "edge", "side": "n"})
 
     def test_drag_converts_attached_box_into_cell_and_back(self):
         self.edit()
@@ -268,7 +273,6 @@ class EditorUiTests(EditorTestCase):
         title.fill("Notes")
         title.press("Tab")
         self.add("Attached badge")
-        self.js("SheetEditor.change(m => { const box = m.pages[0].children[0]; box.edges.n.items.push(box.corners.ne); box.corners.ne = null; })")
         item = self.box("#sheet [data-type=box] > .el-edge[data-side=n] > .el")
         text = self.box("#sheet [data-type=box] [data-prop=title]")
         self.assertGreaterEqual(text["y"], item["y"] + item["height"] - 0.5)
